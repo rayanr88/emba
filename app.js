@@ -176,6 +176,23 @@
     return out;
   }
 
+  // ---------- عدّاد الاختبارات النهائية (من content/site.json: exams_start) ----------
+  function examCountdown() {
+    const start = DATA.site && DATA.site.exams_start;
+    if (!start) return null;
+    const [y, m, d] = start.split('-').map(Number);
+    const now = new Date(), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((new Date(y, m - 1, d) - today0) / DAY);
+    if (days < 0) return null;
+    const dateTxt = new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
+    if (days === 0) return h('div', { class: 'countdown' }, h('span', { class: 'days' }, '🎯'),
+      h('span', { class: 'lbl' }, h('b', null, 'اليوم تبدأ الاختبارات النهائية.'), ' بالتوفيق للجميع!'));
+    const noun = days === 1 ? 'يوم واحد' : days === 2 ? 'يومان' : (days <= 10 ? 'أيام' : 'يومًا');
+    return h('div', { class: 'countdown' }, h('span', null, '⏳'),
+      days > 2 ? h('span', { class: 'days' }, days) : null,
+      h('span', { class: 'lbl' }, h('b', null, days > 10 ? 'يومًا باقيًا' : days > 2 ? 'أيام باقية' : `باقي ${noun}`), ` على الاختبارات النهائية (تبدأ ${dateTxt})`));
+  }
+
   // ---------- الصفحة الرئيسية ----------
   function viewHome() {
     const wrong = wrongQuestions(lectures).length, due = dueCards(lectures).length;
@@ -204,6 +221,7 @@
         h('p', { class: 'tagline' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
         h('p', { class: 'motto' }, 'طريقك نحو التميز الأكاديمي.'),
         quote,
+        examCountdown(),
         h('div', { class: 'stats' }, nums),
         h('div', { class: 'feature' }, '📈 رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل الملخصات.'),
         h('div', { class: 'wip' }, '🚧 جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.'),

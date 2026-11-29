@@ -275,7 +275,18 @@ td:first-child { font-weight: 600; }
 .hero .wip { margin-top: 8px; font-size: 14px; color: #f6e7b8; }
 .hero .motto { color: var(--gold-2); font-weight: 700; margin: -6px 0 14px; }
 .hero .feature { margin-top: 12px; font-size: 14px; color: #fff; background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 10px; }
-.foot .notice p { margin: 0 0 6px; } .foot .notice p:last-child { margin: 0; }
+.foot .notice { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--gold-2); border-inline-start: 1px solid var(--gold-2); border-radius: 14px; box-shadow: var(--shadow); }
+.foot .pillar { display: flex; gap: 10px; align-items: flex-start; }
+.foot .pillar .ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--gold-soft); font-size: 17px; }
+.foot .pillar p { margin: 0; min-width: 0; line-height: 1.7; }
+.foot .pillar strong { color: var(--accent); }
+
+/* عدّاد الاختبارات */
+.countdown { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(229,194,90,.22), rgba(229,194,90,.08)); border: 1px solid rgba(243,217,139,.45); color: #fff; }
+.countdown .days { font-size: 30px; font-weight: 700; color: #fff3cc; line-height: 1; font-variant-numeric: tabular-nums; }
+.countdown .lbl { font-size: 14px; color: #f6e7b8; }
+.countdown .lbl b { color: #fff; }
 a.signature { display: block; text-decoration: none; transition: transform .2s ease; }
 a.signature:hover { transform: translateY(-2px); }
 .signature .wa-hint { font-size: 12px; color: #d9ebe3; margin-top: 6px; }
