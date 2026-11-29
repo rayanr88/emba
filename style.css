@@ -83,7 +83,7 @@ button { font: inherit; cursor: pointer; }
 }
 .brand { display: flex; align-items: baseline; gap: 10px; color: #fff; }
 .brand .en { font-weight: 700; letter-spacing: .3px; direction: ltr; }
-.brand .sig { font-family: "Aref Ruqaa", "Reem Kufi", serif; font-size: 20px; line-height: 1; }
+.brand .sig { font-family: "Aref Ruqaa", serif; font-size: 20px; line-height: 1; }
 .topbar nav { display: flex; gap: 14px; align-items: center; }
 .topbar nav a { color: #f6e7b8; }
 #theme { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; color: #fff; padding: 2px 10px; }
@@ -146,7 +146,7 @@ h2 { font-size: 20px; margin: 28px 0 10px; line-height: 1.5; font-family: "IBM P
 .card.unit { display: flex; gap: 14px; align-items: center; }
 .unit-num {
   flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
-  font-family: "Reem Kufi", sans-serif; font-size: 20px; font-weight: 700; color: var(--k); background: var(--ks);
+  font-size: 20px; font-weight: 700; color: var(--k); background: var(--ks);
   border: 1px solid color-mix(in srgb, var(--k) 30%, transparent);
 }
 .unit-body { min-width: 0; flex: 1; }
@@ -238,14 +238,14 @@ td:first-child { font-weight: 600; }
 .ring { --p: 0; width: 140px; height: 140px; margin: 6px auto 8px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--gold) calc(var(--p) * 1%), var(--line) 0); }
 .ring > div { width: 112px; height: 112px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
-.score { font-family: "Reem Kufi", sans-serif; font-size: 34px; font-weight: 700; color: var(--accent); line-height: 1; }
-.cheer { font-family: "Reem Kufi", sans-serif; font-size: 22px; color: var(--gold); margin: 4px 0; }
+.score { font-size: 34px; font-weight: 700; color: var(--accent); line-height: 1; }
+.cheer { font-size: 22px; color: var(--gold); margin: 4px 0; }
 
 /* ===== البطاقات التعليمية ===== */
 .flash-wrap { perspective: 1200px; }
 .flash {
   min-height: 230px; display: flex; flex-direction: column; justify-content: center; text-align: center;
-  font-size: 21px; cursor: pointer; user-select: none; font-family: "Reem Kufi", "IBM Plex Sans Arabic", sans-serif;
+  font-size: 21px; cursor: pointer; user-select: none; 
   background: radial-gradient(120% 120% at 100% 0%, var(--gold-soft), var(--surface) 60%);
   border-color: var(--gold-2); transition: transform .5s cubic-bezier(.3,.7,.3,1);
 }
