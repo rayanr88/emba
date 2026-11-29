@@ -289,6 +289,7 @@ td:first-child { font-weight: 600; }
 .countdown .lbl b { color: #fff; }
 a.signature { display: block; text-decoration: none; transition: transform .2s ease; }
 a.signature:hover { transform: translateY(-2px); }
+.foot .copy { text-align: center; font-size: 12px; color: var(--muted); margin: 12px 0 0; }
 .signature .wa-hint { font-size: 12px; color: #d9ebe3; margin-top: 6px; }
 .card.soon { position: relative; opacity: .75; border-style: dashed; box-shadow: none; }
 .card.soon strong { color: var(--muted); }
