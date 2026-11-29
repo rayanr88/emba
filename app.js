@@ -189,16 +189,27 @@
         h('p', { class: 'tagline' }, 'مبادرة للمذاكرة السريعة في أي مكان ووقت، لطلاب المستوى الأول في برنامج الماجستير التنفيذي في إدارة الأعمال (EMBA). ملخصات واختبارات وبطاقات من محاضرات المقررات، اختر ما يناسبك وابدأ.'),
         quote,
         h('div', { class: 'stats' }, nums),
+        h('div', { class: 'wip' }, '🚧 جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.'),
       ),
       // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
       false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
         h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
         h('div', null, [wrong ? `${wrong} سؤالًا أخطأت فيها سابقًا` : null, due ? `${due} بطاقة حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
       ) : null,
-      DATA.courses.map(c => h('a', { class: 'card link-card course-card', href: '#c-' + c.code },
-        h('strong', null, c.name),
-        h('div', { class: 'meta' }, `${c.code} · ${(c.lectures || []).length} ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} · ${(c.lectures || []).reduce((s, l) => s + (l.questions || []).length, 0)} سؤالًا`),
-      )),
+      DATA.courses.concat((DATA.site && DATA.site.upcoming) || [])
+        .sort((a, b) => (a.order || 99) - (b.order || 99))
+        .map(c => c.lectures
+          ? h('a', { class: 'card link-card course-card', href: '#c-' + c.code },
+              h('strong', null, c.name),
+              h('div', { class: 'meta' }, `${c.code} · ${c.lectures.length} ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} · ${c.lectures.reduce((s, l) => s + (l.questions || []).length, 0)} سؤالًا`))
+          : h('div', { class: 'card course-card soon' },
+              h('span', { class: 'soon-tag' }, 'قريبًا'),
+              h('strong', null, c.name),
+              h('div', { class: 'meta' }, c.code))),
+      h('div', { class: 'card soon exams' },
+        h('span', { class: 'soon-tag' }, 'قريبًا'),
+        h('strong', null, '📅 جدول الاختبارات النهائية'),
+        h('div', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
       DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null,
     );
   }
@@ -270,10 +281,109 @@
           h('thead', null, h('tr', null, s.table.head.map(t => h('th', null, t)))),
           h('tbody', null, s.table.rows.map(r => h('tr', null, r.map(t => h('td', null, t))))))));
       }
+      if (s.widget && s.widget.type === 'ppc') sec.append(ppcWidget(s.widget));
       if (s.note) sec.append(h('div', { class: 'note' }, s.note));
       box.append(sec);
     });
     box.append(h('p', { class: 'meta sub' }, 'المصدر: ' + l.source));
+  }
+
+  // ---------- رسم تفاعلي: منحنى إمكانيات الإنتاج ----------
+  function ppcWidget(cfg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = (tag, attrs, text) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const pts = cfg.points.slice().sort((a, b) => a[1] - b[1]);
+    const maxX = pts[pts.length - 1][1], maxY = pts[0][2];
+    const limX = maxX * 1.3, limY = maxY * 1.3;
+    const W = 360, H = 280, L = 44, B = 40, T = 14, R = 14;
+    const px = x => L + x / limX * (W - L - R), py = y => H - B - y / limY * (H - B - T);
+    // قيمة المنحنى عند x (خطي بين نقاط الجدول كما هي)
+    const frontier = x => {
+      if (x > maxX) return -1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [, x1, y1] = pts[i], [, x2, y2] = pts[i + 1];
+        if (x >= x1 && x <= x2) return y1 + (y2 - y1) * (x - x1) / (x2 - x1);
+      }
+      return pts[0][2];
+    };
+
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ppc-svg', role: 'img', 'aria-label': 'منحنى إمكانيات الإنتاج', direction: 'ltr' });
+    // شبكة ومحاور
+    for (let x = 0; x <= Math.floor(limX); x++) svg.append(s('line', { x1: px(x), y1: py(0), x2: px(x), y2: py(limY), class: 'grid' }));
+    const yStep = maxY > 20 ? 10 : (maxY > 10 ? 2 : 1);
+    for (let y = 0; y <= limY; y += yStep) {
+      svg.append(s('line', { x1: px(0), y1: py(y), x2: px(limX), y2: py(y), class: 'grid' }));
+      svg.append(s('text', { x: L - 8, y: py(y) + 4, 'text-anchor': 'end', class: 'tick' }, y));
+    }
+    for (let x = 0; x <= Math.floor(limX); x++) svg.append(s('text', { x: px(x), y: H - B + 16, 'text-anchor': 'middle', class: 'tick' }, x));
+    svg.append(s('line', { x1: px(0), y1: py(0), x2: px(limX), y2: py(0), class: 'axis' }));
+    svg.append(s('line', { x1: px(0), y1: py(0), x2: px(0), y2: py(limY), class: 'axis' }));
+    svg.append(s('text', { x: px(limX), y: H - 4, 'text-anchor': 'end', class: 'axis-label' }, cfg.x_label));
+    svg.append(s('text', { x: L + 4, y: T + 4, 'text-anchor': 'start', class: 'axis-label' }, cfg.y_label));
+    // المنطقة الممكنة والمنحنى
+    const path = pts.map(p => `${px(p[1])},${py(p[2])}`).join(' ');
+    svg.append(s('polygon', { points: `${px(0)},${py(0)} ${path} ${px(0)},${py(0)}`, class: 'feasible' }));
+    svg.append(s('polyline', { points: path, class: 'curve' }));
+    pts.forEach(p => {
+      svg.append(s('circle', { cx: px(p[1]), cy: py(p[2]), r: 4, class: 'pt' }));
+      svg.append(s('text', { x: px(p[1]) + 7, y: py(p[2]) - 6, class: 'pt-label' }, p[0]));
+    });
+    const guideX = s('line', { class: 'guide' }), guideY = s('line', { class: 'guide' });
+    const dot = s('circle', { r: 7, class: 'me' });
+    svg.append(guideX, guideY, dot);
+
+    const xIn = h('input', { type: 'range', min: 0, max: limX.toFixed(1), step: 0.1, value: 1, dir: 'ltr', 'aria-label': cfg.x_label });
+    const yIn = h('input', { type: 'range', min: 0, max: limY.toFixed(1), step: 0.1, value: 5, dir: 'ltr', 'aria-label': cfg.y_label });
+    const xOut = h('b'), yOut = h('b');
+    const verdict = h('div', { class: 'verdict' });
+    const costRows = [];
+    const costTable = h('div', { class: 'table-wrap' }, h('table', null,
+      h('thead', null, h('tr', null, ['الانتقال', `زيادة ${cfg.x_label}`, `التضحية من ${cfg.y_label}`].map(t => h('th', null, t)))),
+      h('tbody', null, pts.slice(1).map((p, i) => {
+        const a = pts[i], row = h('tr', null,
+          h('td', null, `${a[0]} ← ${p[0]}`),
+          h('td', null, h('bdi', { dir: 'ltr' }, `+${+(p[1] - a[1]).toFixed(2)}`)),
+          h('td', null, `${+(a[2] - p[2]).toFixed(2)}`));
+        costRows.push({ row, x1: a[1], x2: p[1] });
+        return row;
+      }))));
+
+    function update() {
+      const x = +xIn.value, y = +yIn.value;
+      xOut.textContent = x.toFixed(1); yOut.textContent = y.toFixed(1);
+      dot.setAttribute('cx', px(x)); dot.setAttribute('cy', py(y));
+      guideX.setAttribute('x1', px(x)); guideX.setAttribute('x2', px(x)); guideX.setAttribute('y1', py(0)); guideX.setAttribute('y2', py(y));
+      guideY.setAttribute('x1', px(0)); guideY.setAttribute('x2', px(x)); guideY.setAttribute('y1', py(y)); guideY.setAttribute('y2', py(y));
+      const f = frontier(x), tol = maxY * 0.03;
+      let cls, text;
+      if (f >= 0 && Math.abs(y - f) <= tol) { cls = 'on'; text = '✅ على المنحنى: كفاءة اقتصادية، كل الموارد مستغلة استغلالًا كاملًا.'; }
+      else if (f >= 0 && y < f) { cls = 'in'; text = `⚠️ داخل المنحنى: ممكن لكنه غير مرغوب فيه (موارد معطلة). تقدر تزيد ${cfg.y_label} إلى ${f.toFixed(1)} دون أي تضحية.`; }
+      else { cls = 'out'; text = '⛔ خارج المنحنى: مرغوب فيه لكنه غير ممكن بالموارد الحالية.'; }
+      dot.setAttribute('class', 'me ' + cls);
+      verdict.className = 'verdict ' + cls;
+      verdict.textContent = text;
+      costRows.forEach(c => c.row.classList.toggle('here', x > c.x1 && x <= c.x2));
+    }
+    xIn.addEventListener('input', update);
+    yIn.addEventListener('input', update);
+    const snaps = h('div', { class: 'row snaps' }, 'انتقل إلى نقطة: ', pts.map(p =>
+      h('button', { type: 'button', class: 'chip', onclick: () => { xIn.value = p[1]; yIn.value = p[2]; update(); } }, p[0])));
+    update();
+
+    return h('div', { class: 'ppc' },
+      h('div', { class: 'ppc-head' }, '🧪 جرّب بنفسك'),
+      svg,
+      h('label', { class: 'slider' }, h('span', null, `${cfg.x_label}: `, xOut), xIn),
+      h('label', { class: 'slider' }, h('span', null, `${cfg.y_label}: `, yOut), yIn),
+      snaps,
+      verdict,
+      h('div', { class: 'meta' }, `تكلفة الفرصة البديلة عند الانتقال على المنحنى (${cfg.unit}). لاحظ أنها تتزايد:`),
+      costTable);
   }
 
   function discuss(box, l) {
