@@ -121,11 +121,25 @@
   }
   const li = (text, canDef) => h('li', { class: canDef && DEF_RE.test(text) ? 'def' : null }, rich(text));
 
+  // صيغة العدد بالعربية: 1 محاضرة واحدة · 2 محاضرتان · 3-10 محاضرات · 11+ محاضرة
+  const NOUNS = {
+    'محاضرة': ['محاضرة واحدة', 'محاضرتان', 'محاضرات', 'محاضرة'],
+    'وحدة': ['وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة'],
+    'سؤال': ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'],
+    'بطاقة': ['بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'],
+  };
+  function count(n, noun) {
+    const f = NOUNS[noun];
+    if (n === 1) return f[0];
+    if (n === 2) return f[1];
+    return `${n} ${n >= 3 && n <= 10 ? f[2] : f[3]}`;
+  }
+
   const QUOTES = [
     'كل سؤال تحله اليوم خطوة أقرب للتميز.',
     'التميز ليس صدفة، بل عادة تتكرر كل يوم.',
-    'خمس دقائق مراجعة الآن أفضل من ساعة قلق قبل الاختبار.',
-    'ابدأ بوحدة واحدة… والباقي يلحق.',
+    'ساعة مراجعة يوميًا، في أي وقت ومن أي مكان، تصنع الفرق يوم الاختبار.',
+    'ابدأ بمحاضرة واحدة… والباقي يلحق.',
     'افهم، اختبر نفسك، ثم راجع. هذه هي المذاكرة الذكية.',
     'القائد يتعلم كل يوم، وأنت اليوم على الطريق.',
   ];
@@ -136,6 +150,7 @@
   const findCourse = code => DATA.courses.find(c => c.code === code);
   const findLecture = id => lectures.find(l => l.id === id);
   const unitLabel = l => { const c = findCourse(l.course); return (c && c.unit_label) || 'الوحدة'; };
+  const hasWidget = l => (l.summary || []).some(s => s.widget);
   const qKey = (l, q) => l.id + ':' + q.id;
   const cKey = (l, i) => l.id + ':c' + i;
 
@@ -168,11 +183,11 @@
     const mastered = Object.values(P.c).filter(r => r.box >= 3).length;
     const st = streak();
     const nums = [
-      [answered, 'سؤالًا أجبت عنه'],
-      [answered ? Math.round(rightNow / answered * 100) : 0, 'نسبة الصواب %'],
-      [mastered, 'بطاقة أتقنتها'],
-      [st, 'أيام متتالية'],
-    ].map(([v, label]) => { const b = h('b', null, '0'); countUp(b, v, 900, x => x); return h('div', { class: 'stat' }, b, h('span', null, label)); });
+      [answered ? Math.round(rightNow / answered * 100) : 0, 'دقة الإجابات', '%'],
+      [answered, 'الأسئلة المجاب عنها', ''],
+      [mastered, 'البطاقات المتقنة', ''],
+      [st, 'أيام المذاكرة المتتالية', ''],
+    ].map(([v, label, unit]) => { const b = h('b', null, '0'); countUp(b, v, 900, x => x + unit); return h('div', { class: 'stat' }, b, h('span', null, label)); });
     const quote = h('div', { class: 'quote' }, QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length]);
     if (!calm) {
       let qi = 0;
@@ -184,24 +199,26 @@
     }
     render(
       h('section', { class: 'hero' },
-        h('div', { class: 'badge' }, '✦ مبادرة لطلاب المستوى الأول'),
-        h('h1', null, 'رحلتك نحو التميز'),
-        h('p', { class: 'tagline' }, 'مبادرة للمذاكرة السريعة في أي مكان ووقت، لطلاب المستوى الأول في برنامج الماجستير التنفيذي في إدارة الأعمال (EMBA). ملخصات واختبارات وبطاقات من محاضرات المقررات، اختر ما يناسبك وابدأ.'),
+        h('div', { class: 'badge' }, '✦ مبادرة لطلاب ' + ((DATA.site && DATA.site.level) || 'المستوى الأول')),
+        h('h1', null, 'تعلّم بذكاء… وتميّز'),
+        h('p', { class: 'tagline' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
+        h('p', { class: 'motto' }, 'طريقك نحو التميز الأكاديمي.'),
         quote,
         h('div', { class: 'stats' }, nums),
+        h('div', { class: 'feature' }, '📈 رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل الملخصات.'),
         h('div', { class: 'wip' }, '🚧 جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.'),
       ),
       // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
       false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
         h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
-        h('div', null, [wrong ? `${wrong} سؤالًا أخطأت فيها سابقًا` : null, due ? `${due} بطاقة حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
+        h('div', null, [wrong ? `${count(wrong, 'سؤال')} أخطأت فيها سابقًا` : null, due ? `${count(due, 'بطاقة')} حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
       ) : null,
       DATA.courses.concat((DATA.site && DATA.site.upcoming) || [])
         .sort((a, b) => (a.order || 99) - (b.order || 99))
         .map(c => c.lectures
           ? h('a', { class: 'card link-card course-card', href: '#c-' + c.code },
               h('strong', null, c.name),
-              h('div', { class: 'meta' }, `${c.code} · ${c.lectures.length} ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} · ${c.lectures.reduce((s, l) => s + (l.questions || []).length, 0)} سؤالًا`))
+              h('div', { class: 'meta' }, `${c.code} · ${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : 'وحدة')} · ${count(c.lectures.reduce((s, l) => s + (l.questions || []).length, 0), 'سؤال')}` + (c.lectures.some(hasWidget) ? ' · 📈 رسوم تفاعلية' : '')))
           : h('div', { class: 'card course-card soon' },
               h('span', { class: 'soon-tag' }, 'قريبًا'),
               h('strong', null, c.name),
@@ -231,7 +248,7 @@
           h('div', { class: 'unit-num' }, l.number),
           h('div', { class: 'unit-body' },
             h('strong', null, l.title),
-            h('div', { class: 'meta' }, `${total} سؤالًا · ${(l.cards || []).length} بطاقة` + (answered ? ` · أجبت عن ${answered}` : '')),
+            h('div', { class: 'meta' }, `${count(total, 'سؤال')} · ${count((l.cards || []).length, 'بطاقة')}` + (hasWidget(l) ? ' · 📈 رسم تفاعلي' : '') + (answered ? ` · أجبت عن ${answered}` : '')),
             h('div', { class: 'bar' }, fill)),
         );
       }) : h('p', { class: 'sub' }, 'لم يُضف محتوى لهذا المقرر بعد.'),
@@ -398,7 +415,7 @@
     const wrong = wrongQuestions(list);
     box.replaceChildren(
       h('div', { class: 'card' },
-        h('p', null, `${label}: ${all.length} سؤالًا. الإجابات تظهر بعد إنهاء الاختبار.`),
+        h('p', null, `${label}: ${count(all.length, 'سؤال')}. الإجابات تظهر بعد إنهاء الاختبار.`),
         h('div', { class: 'row' },
           all.length > 10 ? h('button', { class: 'btn', onclick: () => quizRun(box, shuffle(all).slice(0, 10), list, label) }, '10 أسئلة') : null,
           h('button', { class: all.length > 10 ? 'btn ghost' : 'btn', onclick: () => quizRun(box, shuffle(all), list, label) }, 'كل الأسئلة'),
@@ -434,7 +451,7 @@
       // تأكيد داخل الصفحة بدل confirm (لا يعمل داخل الرابط المنشور)
       if (answers.size < items.length && !warned) {
         warned = true;
-        counter.textContent = `بقي ${items.length - answers.size} سؤالًا بلا إجابة وستُحسب خطأ. اضغط "إنهاء" مرة أخرى للتأكيد.`;
+        counter.textContent = `بقي ${count(items.length - answers.size, 'سؤال')} بلا إجابة وستُحسب خطأ. اضغط "إنهاء" مرة أخرى للتأكيد.`;
         return;
       }
       grade();
@@ -572,11 +589,11 @@
       due.length ? cBox : h('p', { class: 'sub' }, 'لا توجد بطاقات مستحقة الآن.'),
     );
     if (wrong.length) {
-      qBox.append(h('div', { class: 'card' }, h('p', null, `${wrong.length} سؤالًا من وحدات مختلفة.`),
+      qBox.append(h('div', { class: 'card' }, h('p', null, `${count(wrong.length, 'سؤال')} من محاضرات ووحدات مختلفة.`),
         h('button', { class: 'btn', onclick: () => quizRun(qBox, shuffle(wrong), lectures, 'المراجعة') }, 'ابدأ')));
     }
     if (due.length) {
-      cBox.append(h('div', { class: 'card' }, h('p', null, `${due.length} بطاقة.`),
+      cBox.append(h('div', { class: 'card' }, h('p', null, `${count(due.length, 'بطاقة')}.`),
         h('button', { class: 'btn', onclick: () => cardsRun(cBox, shuffle(due), lectures) }, 'ابدأ')));
     }
   }
@@ -605,11 +622,18 @@
   // ---------- التواصل (من content/site.json) ----------
   const site = DATA.site || {};
   const contact = document.getElementById('contact');
-  if (contact && site.whatsapp) {
-    contact.append('لو وجدت خطأ، أو تحب تضيف ملخصًا أو أسئلة اختبار، تواصل معي على الواتساب: ',
-      h('bdi', { dir: 'ltr', class: 'phone' }, site.whatsapp));
-  } else if (contact) {
-    contact.append('لو وجدت خطأ، أو تحب تضيف ملخصًا أو أسئلة اختبار، تواصل مع معدّ الموقع.');
+  // إذا أُضيف رقم واتساب: سطر تواصل، ويصبح توقيع "ريان" رابطًا للمحادثة
+  if (site.whatsapp) {
+    const digits = String(site.whatsapp).replace(/\D/g, '');
+    const wa = 'https://wa.me/' + digits;
+    if (contact) contact.append('للتواصل مع معدّ المنصة عبر واتساب: ',
+      h('a', { href: wa, target: '_blank', rel: 'noopener' }, h('bdi', { dir: 'ltr', class: 'phone' }, site.whatsapp)));
+    const sig = document.querySelector('.signature');
+    if (sig) {
+      const link = h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'signature', 'aria-label': 'تواصل مع ريان عبر واتساب' });
+      link.append(...sig.childNodes, h('div', { class: 'wa-hint' }, 'اضغط للتواصل عبر واتساب'));
+      sig.replaceWith(link);
+    }
   }
 
   const resetBtn = document.getElementById('reset');

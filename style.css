@@ -272,7 +272,13 @@ td:first-child { font-weight: 600; }
 .foot .phone { font-weight: 700; user-select: all; font-variant-numeric: tabular-nums; }
 
 /* ===== قريبًا وتنبيه التطوير ===== */
-.hero .wip { margin-top: 12px; font-size: 14px; color: #f6e7b8; }
+.hero .wip { margin-top: 8px; font-size: 14px; color: #f6e7b8; }
+.hero .motto { color: var(--gold-2); font-weight: 700; margin: -6px 0 14px; }
+.hero .feature { margin-top: 12px; font-size: 14px; color: #fff; background: rgba(255,255,255,.08); border-radius: 10px; padding: 6px 10px; }
+.foot .notice p { margin: 0 0 6px; } .foot .notice p:last-child { margin: 0; }
+a.signature { display: block; text-decoration: none; transition: transform .2s ease; }
+a.signature:hover { transform: translateY(-2px); }
+.signature .wa-hint { font-size: 12px; color: #d9ebe3; margin-top: 6px; }
 .card.soon { position: relative; opacity: .75; border-style: dashed; box-shadow: none; }
 .card.soon strong { color: var(--muted); }
 .soon-tag { float: left; font-size: 12px; font-weight: 700; color: #2a1f05; background: var(--gold-2); border-radius: 999px; padding: 1px 10px; }
