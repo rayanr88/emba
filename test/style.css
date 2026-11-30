@@ -539,6 +539,9 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 .exam-date { flex: none; font-size: 13px; color: var(--muted); }
 .exam-row.done { opacity: .55; }
 .exam-chip { align-self: flex-start; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 1px 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.chips .exam-chip { margin-top: 0; }
+.extra-chip { font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 12px; }
 .exam-chip.done { color: var(--muted); background: var(--line); }
 
 /* دليل الاستخدام */
