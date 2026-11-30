@@ -127,9 +127,13 @@
     'وحدة': ['وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة'],
     'سؤال': ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'],
     'بطاقة': ['بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'],
+    'تعريف': ['تعريف واحد', 'تعريفان', 'تعريفات', 'تعريفًا'],
+    'معادلة': ['معادلة واحدة', 'معادلتان', 'معادلات', 'معادلة'],
+    'قانون': ['قانون واحد', 'قانونان', 'قوانين', 'قانونًا'],
   };
   function count(n, noun) {
     const f = NOUNS[noun];
+    if (n === 0) return `0 ${f[3]}`;
     if (n === 1) return f[0];
     if (n === 2) return f[1];
     return `${n} ${n >= 3 && n <= 10 ? f[2] : f[3]}`;
@@ -290,7 +294,80 @@
             h('strong', null, 'جدول الاختبارات النهائية'),
             h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
           h('span', { class: 'c2-tag soon-t' }, 'قريبًا'))),
+      progressNote(),
       DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null,
+    );
+  }
+
+  // سطر الخصوصية وزر مسح التقدم (تأكيد بضغطة ثانية)
+  function progressNote() {
+    let armed = false;
+    const btn = h('button', { type: 'button', class: 'link', onclick: () => {
+      if (!armed) {
+        armed = true; btn.textContent = 'اضغط مرة أخرى للتأكيد: سيُمسح تقدمك';
+        setTimeout(() => { armed = false; btn.textContent = 'مسح تقدمي'; }, 5000);
+        return;
+      }
+      try { localStorage.removeItem(KEY); localStorage.removeItem(DAYS_KEY); } catch (e) { /* */ }
+      P = { q: {}, c: {} };
+      route();
+    } }, 'مسح تقدمي');
+    return h('p', { class: 'meta progress-note' }, 'يُحفظ تقدمك الدراسي محليًا في متصفحك. ', btn);
+  }
+
+  // ---------- المراجعة السريعة: التعريفات والمعادلات والقوانين لكل مقرر ----------
+  // معادلة: فيها × أو ÷، أو "=" مع رموز لاتينية/أرقام/جمع وطرح (وليست "=" بمعنى "تعني" في وصف رسم)
+  const isFormula = t => /[÷×]/.test(t) || (/=/.test(t) && /[A-Za-z0-9]|[+−]/.test(t)) || /\b[A-Z]{2,}\s*[+−-]\s*[A-Z]{2,}\b/.test(t);
+  const FORMULA_RE = { test: isFormula };
+  const LAW_RE = /قانون|قوانين/;
+  const DEFN_RE = /(^|[\s(])(يعرف|يُعرف|تعرف|تُعرف|يعرّف|عرّف|عرف|عرفها|تعريف)|بأنه|بأنها|^[^:]{2,60}:\s*(هو|هي)\s/;
+  function quickItems(c) {
+    const out = [];
+    (c.lectures || []).forEach(l => (l.summary || []).forEach((s, si) => {
+      const add = (text, kind) => out.push({ l, si, heading: s.heading, text, kind });
+      const texts = [].concat(s.points || [], s.subpoints || [], s.note ? [s.note] : []);
+      texts.forEach(t => {
+        if (/^(تنبيه|ملاحظة|سؤال)/.test(t)) return;
+        if (FORMULA_RE.test(t)) add(t, 'formula');
+        else if (LAW_RE.test(t)) add(t, 'law');
+        else if (DEFN_RE.test(t)) add(t, 'def');
+      });
+      if (s.table) s.table.rows.forEach(r => {
+        const t = r.filter(Boolean).join(' : ');
+        if (FORMULA_RE.test(t) || /المعادلة/.test(s.table.head.join(' '))) add(t, 'formula');
+        else if (/تعريف|التعريف/.test(s.table.head.join(' ')) || /^المفهوم$/.test(s.table.head[0] || '')) add(t, 'def');
+      });
+    }));
+    return out;
+  }
+  const KINDS = [['all', 'الكل'], ['def', 'التعريفات'], ['formula', 'المعادلات'], ['law', 'القوانين']];
+  function viewQuick(code, kind) {
+    const c = findCourse(code);
+    if (!c) return viewHome();
+    kind = KINDS.some(k => k[0] === kind) ? kind : 'all';
+    const items = quickItems(c);
+    const shown = items.filter(i => kind === 'all' || i.kind === kind);
+    const tag = { def: 'تعريف', formula: 'معادلة', law: 'قانون' };
+    const groups = [];
+    shown.forEach(i => {
+      let g = groups.find(x => x.l === i.l);
+      if (!g) groups.push(g = { l: i.l, items: [] });
+      g.items.push(i);
+    });
+    render(
+      h('a', { href: '#c-' + c.code, class: 'back' }, '→ ' + c.name),
+      h('h1', null, 'مراجعة سريعة'),
+      h('p', { class: 'sub' }, `التعريفات والمعادلات والقوانين من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في الملخص.`),
+      h('nav', { class: 'tabs' }, KINDS.map(([k, label]) => {
+        const n = k === 'all' ? items.length : items.filter(i => i.kind === k).length;
+        return h('a', { href: `#r-${c.code}-${k}`, class: k === kind ? 'on' : null }, `${label} (${n})`);
+      })),
+      shown.length ? groups.map(g => h('section', { class: 'quick-group' },
+        h('h2', null, `${unitLabel(g.l)} ${g.l.number}: ${g.l.title}`),
+        g.items.map(i => h('a', { class: 'quick-item ' + i.kind, href: `#l-${i.l.id}-summary`, onclick: () => { pendingScroll = 'sec-' + i.si; } },
+          h('span', { class: 'quick-tag' }, tag[i.kind]),
+          h('span', { class: 'quick-text' }, rich(i.text)),
+          h('span', { class: 'meta' }, i.heading))))) : h('p', { class: 'sub' }, 'لا توجد عناصر من هذا النوع بعد.'),
     );
   }
 
@@ -302,6 +379,15 @@
       h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
       h('h1', null, c.name),
       h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
+      (c.lectures || []).length ? (() => {
+        const q = quickItems(c), n = k => q.filter(i => i.kind === k).length;
+        return h('a', { class: 'c2 quick-card', style: '--ic:#b45309', href: '#r-' + c.code },
+          h('span', { class: 'c2-row' },
+            h('span', { class: 'c2-ico' }, icon('spark')),
+            h('span', { class: 'c2-body' },
+              h('strong', null, 'مراجعة سريعة'),
+              h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'معادلة')} · ${count(n('law'), 'قانون')}، من كل المقرر في مكان واحد`))));
+      })() : null,
       (c.lectures || []).length ? c.lectures.map((l, i) => {
         const total = (l.questions || []).length;
         const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
@@ -668,6 +754,7 @@
     let m;
     if ((m = hash.match(/^c-(.+)$/))) return viewCourse(m[1]);
     if ((m = hash.match(/^l-(.+)-(summary|quiz|cards|discuss)$/))) return viewLecture(m[1], m[2]);
+    if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula|law))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
     return viewHome();
   }
@@ -769,22 +856,6 @@
       sig.replaceWith(link);
     }
   }
-
-  const resetBtn = document.getElementById('reset');
-  let resetArmed = false;
-  resetBtn.addEventListener('click', () => {
-    if (!resetArmed) {
-      resetArmed = true;
-      resetBtn.textContent = 'اضغط مرة أخرى للتأكيد: سيُمسح تقدمك';
-      setTimeout(() => { resetArmed = false; resetBtn.textContent = 'مسح تقدمي'; }, 5000);
-      return;
-    }
-    resetArmed = false;
-    resetBtn.textContent = 'مسح تقدمي';
-    try { localStorage.removeItem(KEY); localStorage.removeItem(DAYS_KEY); } catch (e) { /* */ }
-    P = { q: {}, c: {} };
-    route();
-  });
 
   route();
 })();

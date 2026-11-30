@@ -421,3 +421,14 @@ a.c2:hover { transform: translateY(-2px); }
 @keyframes hit { 0%, 40% { box-shadow: 0 0 0 4px var(--gold-2); } 100% { box-shadow: var(--shadow); } }
 
 .search-box input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+
+/* المراجعة السريعة */
+.quick-card { margin-top: 4px; }
+.quick-group h2 { font-size: 17px; margin: 22px 2px 8px; }
+.quick-item { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border-radius: 16px; padding: 12px 14px; margin: 8px 0;
+  color: var(--text); box-shadow: var(--shadow); border-inline-start: 4px solid var(--qc, var(--accent)); }
+.quick-item.def { --qc: #0f6b52; } .quick-item.formula { --qc: #b45309; } .quick-item.law { --qc: #7c3aed; }
+.quick-tag { align-self: flex-start; font-size: 12px; font-weight: 700; color: #fff; background: var(--qc); border-radius: 6px; padding: 0 8px; }
+.quick-text { line-height: 1.8; }
+.quick-text .term { color: var(--qc); }
+.progress-note { margin-top: 18px; }
