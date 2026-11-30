@@ -534,9 +534,6 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 .design-menu button { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: start; }
 .design-menu button.on { background: var(--accent-soft); font-weight: 700; }
 .design-menu i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
-#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
-.fx-btn { position: fixed; z-index: 55; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
-#fx[hidden], .fx-btn[hidden] { display: none; }
 
 /* ----- ليلي ----- */
 :root[data-design="night"] {

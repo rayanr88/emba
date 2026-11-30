@@ -1384,9 +1384,9 @@
 
   // ---------- التصاميم: عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
   const DESIGNS = {
-    asir: { name: 'عسير', mode: 'light', fx: 'rain', swatch: '#24594b' },
+    asir: { name: 'عسير', mode: 'light', swatch: '#24594b' },
     tuwaiq: { name: 'طويق', mode: 'light', swatch: '#8a4b2a' },
-    night: { name: 'ليلي', mode: 'dark', fx: 'snow', swatch: '#132440' },
+    night: { name: 'ليلي', mode: 'dark', swatch: '#132440' },
   };
   const root = document.documentElement;
   let design = null;
@@ -1410,60 +1410,7 @@
     root.dataset.theme = DESIGNS[design].mode;
     menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.d === design));
     if (inkCtx) inkCtx.redraw(); // لون القلم الأسود يتبع الوضع الليلي
-    syncFx();
   }
-
-  // مؤثرات خفيفة (ثلج أو مطر) في الصفحة الرئيسية فقط، مع زر إيقاف. لا تعمل لمن طلب تقليل الحركة.
-  const fxCanvas = h('canvas', { id: 'fx', 'aria-hidden': 'true', hidden: true });
-  const fxBtn = h('button', { type: 'button', class: 'fx-btn', hidden: true });
-  document.body.append(fxCanvas, fxBtn);
-  let fxOn = true, fxFrame = 0, drops = [];
-  try { fxOn = localStorage.getItem('emba-fx') !== 'off'; } catch (e) { /* */ }
-  function sizeFx() {
-    const r = window.devicePixelRatio || 1;
-    fxCanvas.width = innerWidth * r; fxCanvas.height = innerHeight * r;
-    fxCanvas.getContext('2d').setTransform(r, 0, 0, r, 0, 0);
-    drops = Array.from({ length: Math.round(Math.min(90, innerWidth / 14)) }, () => ({
-      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-      r: 1 + Math.random() * 2.4, v: .35 + Math.random() * .8, p: Math.random() * 6.28,
-    }));
-  }
-  function drawFx() {
-    const ctx = fxCanvas.getContext('2d'), rain = DESIGNS[design].fx === 'rain';
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ctx.fillStyle = 'rgba(235,246,255,.8)'; ctx.strokeStyle = 'rgba(70,110,110,.28)'; ctx.lineWidth = 1;
-    drops.forEach(d => {
-      ctx.beginPath();
-      if (rain) {
-        d.y += d.v * 6; d.x -= d.v;
-        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 2, d.y + 11); ctx.stroke();
-      } else {
-        d.y += d.v; d.p += .012; d.x += Math.sin(d.p) * .4;
-        ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill();
-      }
-      if (d.y > innerHeight + 12) { d.y = -12; d.x = Math.random() * innerWidth; }
-      if (d.x < -12) d.x = innerWidth;
-    });
-    fxFrame = requestAnimationFrame(drawFx);
-  }
-  function syncFx() {
-    cancelAnimationFrame(fxFrame);
-    const kind = DESIGNS[design].fx;
-    const show = !!kind && !calm && !!app.querySelector('.home');
-    fxBtn.hidden = !show;
-    fxCanvas.hidden = !(show && fxOn);
-    if (!show) return;
-    const text = fxOn ? 'إيقاف الحركة' : 'تشغيل الحركة';
-    fxBtn.textContent = fxOn ? (kind === 'rain' ? '🌧️' : '❄️') : '▶️';
-    fxBtn.title = text; fxBtn.setAttribute('aria-label', text);
-    if (fxOn) { sizeFx(); drawFx(); }
-  }
-  fxBtn.addEventListener('click', () => {
-    fxOn = !fxOn; syncFx();
-    try { localStorage.setItem('emba-fx', fxOn ? 'on' : 'off'); } catch (e) { /* */ }
-  });
-  window.addEventListener('resize', () => { if (!fxCanvas.hidden) sizeFx(); });
-  window.addEventListener('hashchange', syncFx);
 
   // ---------- التواصل (من content/site.json) ----------
   const site = DATA.site || {};
