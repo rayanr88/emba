@@ -627,6 +627,14 @@
     return viewHome();
   }
   window.addEventListener('hashchange', route);
+  // احتساب زيارة كل صفحة داخلية (مقرر/محاضرة) في إحصائيات GoatCounter
+  window.addEventListener('hashchange', () => {
+    try {
+      if (window.goatcounter && window.goatcounter.count) {
+        window.goatcounter.count({ path: location.pathname + location.hash, title: document.title });
+      }
+    } catch (e) { /* الإحصائيات اختيارية */ }
+  });
 
   // ---------- الوضع الليلي والنهاري ----------
   const root = document.documentElement;
