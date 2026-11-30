@@ -469,6 +469,8 @@
       if (s.widget && s.widget.type === 'ppc') sec.append(ppcWidget(s.widget));
       if (s.widget && s.widget.type === 'demand') sec.append(demandWidget(s.widget));
       if (s.widget && s.widget.type === 'elasticity') sec.append(elasticityWidget(s.widget));
+      if (s.widget && s.widget.type === 'production') sec.append(productionWidget(s.widget));
+      if (s.widget && s.widget.type === 'filltable') sec.append(fillTableWidget(s.widget));
       if (s.note) sec.append(h('div', { class: 'note' }, s.note));
       box.append(sec);
     });
@@ -879,6 +881,142 @@
       h('div', { class: 'meta' }, 'خطوات حساب مرونة الطلب السعرية بين النقطتين (بطريقة المحاضرة):'),
       steps,
       verdict);
+  }
+
+  // ---------- دالة الإنتاج: الناتج الكلي والمتوسط والحدي ومراحل الإنتاج ----------
+  // cfg.rows = [[L, TP], ...] بزيادة عامل واحد كل صف، cfg.fixed = وصف العنصر الثابت
+  function productionWidget(cfg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = (tag, attrs, text) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const fmt = x => (Math.round(x * 100) / 100).toString();
+    const rows = cfg.rows.map(([L, TP], i, a) => ({ L, TP, AP: L ? TP / L : 0, MP: i ? TP - a[i - 1][1] : 0 }));
+    let apMax = 0, apMaxL = 0;
+    rows.forEach(r => { if (r.L && r.AP >= apMax) { apMax = r.AP; apMaxL = r.L; } });
+    const stage = r => !r.L ? 0 : r.L <= apMaxL ? 1 : r.MP >= 0 ? 2 : 3;
+    const STAGES = ['', 'المرحلة الأولى: تزايد الغلة', 'المرحلة الثانية: تناقص الغلة', 'المرحلة الثالثة: الغلة السالبة'];
+    const maxL = rows[rows.length - 1].L, tpTop = Math.ceil(Math.max(...rows.map(r => r.TP)) / 10) * 10;
+    const amTop = Math.ceil(Math.max(...rows.map(r => Math.max(r.AP, r.MP))) / 5) * 5;
+    const amBot = Math.min(0, Math.floor(Math.min(...rows.map(r => r.MP)) / 5) * 5);
+    const W = 360, H = 330, Lp = 36, R = 12;
+    const px = l => Lp + l / maxL * (W - Lp - R);
+    const tY = v => 150 - v / tpTop * 130;            // اللوحة العليا: الناتج الكلي
+    const aY = v => 300 - (v - amBot) / (amTop - amBot) * 120; // اللوحة السفلى: المتوسط والحدي
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ppc-svg', role: 'img', 'aria-label': 'منحنيات الناتج الكلي والمتوسط والحدي', direction: 'ltr' });
+    const lIn = h('input', { type: 'range', min: 0, max: maxL, step: 1, value: Math.min(cfg.start || 3, maxL), dir: 'ltr', 'aria-label': 'عدد العمال L' });
+    const lOut = h('b'), steps = h('div', { class: 'eq-steps' }), verdict = h('div', { class: 'verdict' });
+    const tbody = h('tbody');
+    rows.forEach(r => tbody.append(h('tr', null, [r.L, r.TP, r.L ? fmt(r.AP) : '—', r.L ? r.MP : '—'].map(v => h('td', null, h('bdi', { dir: 'ltr' }, String(v)))))));
+
+    function update() {
+      const L = +lIn.value, r = rows.find(x => x.L === L), st = stage(r);
+      lOut.textContent = L;
+      svg.replaceChildren();
+      // خلفية المراحل الثلاث
+      const s1 = apMaxL, s2 = (rows.find(x => x.L > apMaxL && x.MP < 0) || { L: maxL + 1 }).L - 1;
+      [[0, s1, 'st1'], [s1, s2, 'st2'], [s2, maxL, 'st3']].forEach(([a, b, c]) => {
+        if (b > a) { svg.append(s('rect', { x: px(a), y: 14, width: px(b) - px(a), height: 286, class: 'stage-band ' + c })); }
+      });
+      [['1', (0 + s1) / 2], ['2', (s1 + s2) / 2], ['3', (s2 + maxL) / 2]].forEach(([n, at]) => {
+        if (at <= maxL && at >= 0) svg.append(s('text', { x: px(at), y: 26, 'text-anchor': 'middle', class: 'tick' }, n));
+      });
+      for (let l = 0; l <= maxL; l++) svg.append(s('text', { x: px(l), y: 318, 'text-anchor': 'middle', class: 'tick' }, l));
+      [0, tpTop / 2, tpTop].forEach(v => {
+        svg.append(s('line', { x1: px(0), y1: tY(v), x2: px(maxL), y2: tY(v), class: 'grid' }));
+        svg.append(s('text', { x: Lp - 5, y: tY(v) + 4, 'text-anchor': 'end', class: 'tick' }, v));
+      });
+      [amBot, 0, amTop].filter((v, i, a) => a.indexOf(v) === i).forEach(v => {
+        svg.append(s('line', { x1: px(0), y1: aY(v), x2: px(maxL), y2: aY(v), class: v === 0 ? 'axis' : 'grid' }));
+        svg.append(s('text', { x: Lp - 5, y: aY(v) + 4, 'text-anchor': 'end', class: 'tick' }, v));
+      });
+      svg.append(s('line', { x1: px(0), y1: tY(0), x2: px(maxL), y2: tY(0), class: 'axis' }));
+      const line = (fy, key, cls, from) => s('polyline', { points: rows.filter(x => x.L >= from).map(x => px(x.L) + ',' + fy(x[key])).join(' '), class: cls });
+      svg.append(line(tY, 'TP', 'curve', 0), line(aY, 'AP', 'c-ap', 1), line(aY, 'MP', 'c-mp', 1));
+      svg.append(s('text', { x: px(maxL) - 2, y: tY(rows[rows.length - 1].TP) - 6, 'text-anchor': 'end', class: 'pt-label' }, 'TP'));
+      svg.append(s('text', { x: W - R, y: 176, 'text-anchor': 'end', class: 'lbl-ap' }, 'AP'));
+      svg.append(s('text', { x: W - R - 30, y: 176, 'text-anchor': 'end', class: 'lbl-mp' }, 'MP'));
+      svg.append(s('line', { x1: px(L), y1: 14, x2: px(L), y2: 300, class: 'guide' }));
+      svg.append(s('circle', { cx: px(L), cy: tY(r.TP), r: 6, class: 'me on' }));
+      if (L) {
+        svg.append(s('circle', { cx: px(L), cy: aY(r.AP), r: 5, class: 'dot-ap' }));
+        svg.append(s('circle', { cx: px(L), cy: aY(r.MP), r: 5, class: 'dot-mp' }));
+      }
+      [...tbody.children].forEach((tr, i) => tr.classList.toggle('row-on', rows[i].L === L));
+      if (!L) {
+        steps.replaceChildren(h('span', null, 'بدون عمال لا يوجد إنتاج. حرّك المؤشر.'));
+        verdict.className = 'verdict'; verdict.textContent = '';
+        return;
+      }
+      const prev = rows.find(x => x.L === L - 1);
+      steps.replaceChildren(
+        h('div', null, h('bdi', { dir: 'ltr' }, `TP = ${r.TP}`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `AP = TP ÷ L = ${r.TP} ÷ ${L} = `, h('b', null, fmt(r.AP)))),
+        h('div', null, h('bdi', { dir: 'ltr' }, `MP = ΔTP ÷ ΔL = (${r.TP} − ${prev.TP}) ÷ 1 = `, h('b', null, String(r.MP)))));
+      const why = st === 1 ? 'الناتج المتوسط ما زال يتزايد، وتنتهي المرحلة عند أعلى ناتج متوسط (AP = MP).'
+        : st === 2 ? 'الناتج الكلي يتزايد بمعدلات متناقصة، والناتج الحدي يتناقص حتى يصل إلى الصفر (أعلى ناتج كلي).'
+        : 'الناتج الحدي سالب، فالناتج الكلي يتناقص. لا ينبغي للمنتج أن يصل لهذه المرحلة.';
+      verdict.className = 'verdict ' + (st === 1 ? 'on' : st === 2 ? 'in' : 'out');
+      verdict.textContent = STAGES[st] + ': ' + why;
+    }
+    lIn.addEventListener('input', update);
+    update();
+    return h('div', { class: 'ppc' },
+      h('div', { class: 'ppc-head' }, '🧪 جرّب بنفسك: أضف عاملًا وشاهد الناتج' + (cfg.fixed ? ' (' + cfg.fixed + ')' : '')),
+      svg,
+      h('label', { class: 'slider' }, h('span', null, 'عدد العمال L: ', lOut), lIn),
+      steps, verdict,
+      h('div', { class: 'table-wrap' }, h('table', { class: 'prod-table' },
+        h('thead', null, h('tr', null, ['L العمال', 'TP الكلي', 'AP المتوسط', 'MP الحدي'].map(t => h('th', null, t)))), tbody)));
+  }
+
+  // ---------- تمرين "أكمل الجدول": يكتب الطالب الناتج ويعرف صح أو خطأ ----------
+  // الخانة المطلوبة تُكتب في المحتوى {"a": 52.2} (والسماحية اختيارية {"a": 1.66, "tol": 0.01})
+  function fillTableWidget(cfg) {
+    const toNum = v => parseFloat(String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.').replace('،', '.').replace('−', '-'));
+    const cells = [];
+    const tbody = h('tbody', null, cfg.rows.map(r => h('tr', null, r.map(c => {
+      if (c && typeof c === 'object') {
+        const inp = h('input', { type: 'text', inputmode: 'decimal', dir: 'ltr', class: 'ft-in', 'aria-label': 'أدخل الناتج', autocomplete: 'off' });
+        cells.push({ inp, a: c.a, tol: c.tol != null ? c.tol : 0.051 });
+        return h('td', null, inp);
+      }
+      return h('td', null, h('bdi', { dir: 'ltr' }, String(c)));
+    }))));
+    const result = h('div', { class: 'verdict' });
+    function check() {
+      let ok = 0, empty = 0;
+      cells.forEach(c => {
+        const v = toNum(c.inp.value);
+        c.inp.classList.remove('ok', 'bad');
+        if (c.inp.value.trim() === '' || isNaN(v)) { empty++; return; }
+        const good = Math.abs(v - c.a) <= c.tol;
+        c.inp.classList.add(good ? 'ok' : 'bad'); if (good) ok++;
+      });
+      const all = cells.length;
+      result.className = 'verdict ' + (ok === all ? 'on' : ok ? 'in' : 'out');
+      result.textContent = ok === all ? `ممتاز! كل الإجابات صحيحة (${ok} من ${all}) 🎉`
+        : `صحيح ${ok} من ${all}` + (empty ? ` · ${empty} خانة فارغة` : '') + '. الخانات الحمراء تحتاج مراجعة.';
+      markStudy();
+    }
+    function reveal() {
+      cells.forEach(c => { c.inp.value = c.a; c.inp.classList.remove('bad'); c.inp.classList.add('ok'); });
+      result.className = 'verdict in'; result.textContent = 'هذه الإجابات النموذجية. امسحها وجرّب مرة ثانية.';
+    }
+    function reset() { cells.forEach(c => { c.inp.value = ''; c.inp.classList.remove('ok', 'bad'); }); result.className = 'verdict'; result.textContent = ''; }
+    return h('div', { class: 'ppc fill-table' },
+      h('div', { class: 'ppc-head' }, '✍️ ' + (cfg.title || 'أكمل الجدول')),
+      cfg.hint ? h('div', { class: 'meta' }, cfg.hint) : null,
+      h('div', { class: 'table-wrap' }, h('table', { class: 'prod-table' },
+        h('thead', null, h('tr', null, cfg.head.map(t => h('th', null, t)))), tbody)),
+      h('div', { class: 'ft-actions' },
+        h('button', { type: 'button', class: 'btn', onclick: check }, 'تحقق'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: reveal }, 'أظهر الإجابات'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: reset }, 'امسح')),
+      result);
   }
 
   // ---------- حاسبة المرونات الثلاث (بطريقة المحاضرة) ----------
