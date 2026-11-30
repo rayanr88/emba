@@ -520,6 +520,12 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
   .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* الشعار في الشريط العلوي */
+.topbar .brand { align-items: center; gap: 8px; min-width: 0; }
+.brand img { flex: none; width: 40px; height: 40px; display: block; }
+.topbar .brand .en { background: none; color: var(--text); padding: 0; border-radius: 0; font-size: 16px; white-space: nowrap; }
+@media (max-width: 380px) { .topbar .brand .en { font-size: 14px; } .topbar nav { gap: 8px; } }
+
 /* الاختبارات النهائية */
 .cd-card a.cd-top { color: inherit; }
 .exam-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
