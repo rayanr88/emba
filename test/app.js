@@ -976,7 +976,9 @@
   // ---------- تمرين "أكمل الجدول": يكتب الطالب الناتج ويعرف صح أو خطأ ----------
   // الخانة المطلوبة تُكتب في المحتوى {"a": 52.2} (والسماحية اختيارية {"a": 1.66, "tol": 0.01})
   function fillTableWidget(cfg) {
-    const toNum = v => parseFloat(String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.').replace('،', '.').replace('−', '-'));
+    // يقبل الأرقام العربية، وفواصل الآلاف (240,000)، والفاصلة العشرية العربية
+    const toNum = v => parseFloat(String(v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/[,٬\s]/g, '').replace('٫', '.').replace('،', '.').replace('−', '-'));
     const cells = [];
     const tbody = h('tbody', null, cfg.rows.map(r => h('tr', null, r.map(c => {
       if (c && typeof c === 'object') {
