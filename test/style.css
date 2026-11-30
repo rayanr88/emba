@@ -421,3 +421,34 @@ a.c2:hover { transform: translateY(-2px); }
 @keyframes hit { 0%, 40% { box-shadow: 0 0 0 4px var(--gold-2); } 100% { box-shadow: var(--shadow); } }
 
 .search-box input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+
+/* المراجعة السريعة */
+.quick-card { margin-top: 4px; }
+.quick-group h2 { font-size: 17px; margin: 22px 2px 8px; }
+.quick-item { display: flex; flex-direction: column; gap: 4px; background: var(--surface); border-radius: 16px; padding: 12px 14px; margin: 8px 0;
+  color: var(--text); box-shadow: var(--shadow); border-inline-start: 4px solid var(--qc, var(--accent)); }
+.quick-item.def { --qc: #0f6b52; } .quick-item.formula { --qc: #b45309; } .quick-item.law { --qc: #7c3aed; }
+.quick-tag { align-self: flex-start; font-size: 12px; font-weight: 700; color: #fff; background: var(--qc); border-radius: 6px; padding: 0 8px; }
+.quick-text { line-height: 1.8; }
+.quick-text .term { color: var(--qc); }
+.progress-note { margin-top: 18px; }
+
+/* دالة الطلب */
+.eq { font-size: 22px; font-weight: 700; text-align: center; color: var(--accent); margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.eq-steps { background: var(--surface); border-radius: 12px; padding: 10px 12px; margin: 6px 0; font-size: 14px; line-height: 2; font-variant-numeric: tabular-nums; overflow-x: auto; }
+.eq-steps b { color: var(--accent); font-size: 16px; }
+
+/* حاسبة المرونة */
+.chip-on { background: var(--accent); color: var(--on-accent); }
+.num-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.num-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.num-in { font: inherit; font-size: 17px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); width: 100%; min-width: 0; text-align: left; }
+
+/* مواد المعلم الخصوصي ووسم التركيز */
+.tutor-tag { display: inline-block; margin: 2px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; background: color-mix(in srgb, #7c3aed 12%, transparent); color: #7c3aed; }
+.focus-tag { margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; font-size: .9rem; background: color-mix(in srgb, #f59e0b 16%, transparent); border-inline-start: 4px solid #f59e0b; }
+.focus-tag strong { color: #b45309; }
+.src.tutor-src { color: #7c3aed; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tutor-tag, :root:not([data-theme="light"]) .src.tutor-src { color: #c4b5fd; } :root:not([data-theme="light"]) .focus-tag strong { color: #fbbf24; } }
+:root[data-theme="dark"] .tutor-tag, :root[data-theme="dark"] .src.tutor-src { color: #c4b5fd; }
+:root[data-theme="dark"] .focus-tag strong { color: #fbbf24; }

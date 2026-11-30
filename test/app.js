@@ -40,7 +40,8 @@
     }
     return out.join('، ');
   }
-  const src = pages => (pages && pages.length) ? h('span', { class: 'src' }, 'شريحة ', h('bdi', null, pageText(pages))) : null;
+  const src = (pages, tutor) => (pages && pages.length)
+    ? h('span', { class: 'src' + (tutor ? ' tutor-src' : '') }, tutor ? 'ملخص المعلم ص ' : 'شريحة ', h('bdi', null, pageText(pages))) : null;
   function shuffle(a) {
     a = a.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -127,9 +128,13 @@
     'وحدة': ['وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة'],
     'سؤال': ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'],
     'بطاقة': ['بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'],
+    'تعريف': ['تعريف واحد', 'تعريفان', 'تعريفات', 'تعريفًا'],
+    'معادلة': ['معادلة واحدة', 'معادلتان', 'معادلات', 'معادلة'],
+    'قانون': ['قانون واحد', 'قانونان', 'قوانين', 'قانونًا'],
   };
   function count(n, noun) {
     const f = NOUNS[noun];
+    if (n === 0) return `0 ${f[3]}`;
     if (n === 1) return f[0];
     if (n === 2) return f[1];
     return `${n} ${n >= 3 && n <= 10 ? f[2] : f[3]}`;
@@ -290,7 +295,78 @@
             h('strong', null, 'جدول الاختبارات النهائية'),
             h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
           h('span', { class: 'c2-tag soon-t' }, 'قريبًا'))),
+      progressNote(),
       DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null,
+    );
+  }
+
+  // سطر الخصوصية وزر مسح التقدم (تأكيد بضغطة ثانية)
+  function progressNote() {
+    let armed = false;
+    const btn = h('button', { type: 'button', class: 'link', onclick: () => {
+      if (!armed) {
+        armed = true; btn.textContent = 'اضغط مرة أخرى للتأكيد: سيُمسح تقدمك';
+        setTimeout(() => { armed = false; btn.textContent = 'مسح تقدمي'; }, 5000);
+        return;
+      }
+      try { localStorage.removeItem(KEY); localStorage.removeItem(DAYS_KEY); } catch (e) { /* */ }
+      P = { q: {}, c: {} };
+      route();
+    } }, 'مسح تقدمي');
+    return h('p', { class: 'meta progress-note' }, 'يُحفظ تقدمك الدراسي محليًا في متصفحك. ', btn);
+  }
+
+  // ---------- المراجعة السريعة: التعريفات والقوانين (المعادلات) لكل مقرر ----------
+  // معادلة: فيها × أو ÷، أو "=" مع رموز لاتينية/أرقام/جمع وطرح (وليست "=" بمعنى "تعني" في وصف رسم)
+  const isFormula = t => /[÷×]/.test(t) || (/=/.test(t) && /[A-Za-z0-9]|[+−]/.test(t)) || /\b[A-Z]{2,}\s*[+−-]\s*[A-Z]{2,}\b/.test(t);
+  const FORMULA_RE = { test: isFormula };
+  const DEFN_RE = /(^|[\s(])(يعرف|يُعرف|تعرف|تُعرف|يعرّف|عرّف|عرف|عرفها|تعريف)|بأنه|بأنها|^[^:]{2,60}:\s*(هو|هي)\s/;
+  function quickItems(c) {
+    const out = [];
+    (c.lectures || []).forEach(l => (l.summary || []).forEach((s, si) => {
+      const add = (text, kind) => out.push({ l, si, heading: s.heading, text, kind });
+      const texts = [].concat(s.points || [], s.subpoints || [], s.note ? [s.note] : []);
+      texts.forEach(t => {
+        if (/^(تنبيه|ملاحظة|سؤال)/.test(t)) return;
+        if (FORMULA_RE.test(t)) add(t, 'formula');
+        else if (DEFN_RE.test(t)) add(t, 'def');
+      });
+      if (s.table) s.table.rows.forEach(r => {
+        const t = r.filter(Boolean).join(' : ');
+        if (FORMULA_RE.test(t) || /المعادلة/.test(s.table.head.join(' '))) add(t, 'formula');
+        else if (/تعريف|التعريف/.test(s.table.head.join(' ')) || /^المفهوم$/.test(s.table.head[0] || '')) add(t, 'def');
+      });
+    }));
+    return out;
+  }
+  const KINDS = [['all', 'الكل'], ['def', 'التعريفات'], ['formula', 'القوانين والمعادلات']];
+  function viewQuick(code, kind) {
+    const c = findCourse(code);
+    if (!c) return viewHome();
+    kind = KINDS.some(k => k[0] === kind) ? kind : 'all';
+    const items = quickItems(c);
+    const shown = items.filter(i => kind === 'all' || i.kind === kind);
+    const tag = { def: 'تعريف', formula: 'قانون' };
+    const groups = [];
+    shown.forEach(i => {
+      let g = groups.find(x => x.l === i.l);
+      if (!g) groups.push(g = { l: i.l, items: [] });
+      g.items.push(i);
+    });
+    render(
+      h('a', { href: '#c-' + c.code, class: 'back' }, '→ ' + c.name),
+      h('h1', null, 'مراجعة سريعة'),
+      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في الملخص.`),
+      h('nav', { class: 'tabs' }, KINDS.map(([k, label]) => {
+        const n = k === 'all' ? items.length : items.filter(i => i.kind === k).length;
+        return h('a', { href: `#r-${c.code}-${k}`, class: k === kind ? 'on' : null }, `${label} (${n})`);
+      })),
+      shown.length ? groups.map(g => h('section', { class: 'quick-group' },
+        h('h2', null, `${unitLabel(g.l)} ${g.l.number}: ${g.l.title}`),
+        g.items.map(i => h('a', { class: 'quick-item ' + i.kind, href: `#l-${i.l.id}-summary`, onclick: () => { pendingScroll = 'sec-' + i.si; } },
+          h('span', { class: 'quick-tag' }, tag[i.kind]),
+          h('span', { class: 'quick-text' }, rich(i.text)),
+          h('span', { class: 'meta' }, i.heading))))) : h('p', { class: 'sub' }, 'لا توجد عناصر من هذا النوع بعد.'),
     );
   }
 
@@ -302,6 +378,15 @@
       h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
       h('h1', null, c.name),
       h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
+      (c.lectures || []).length ? (() => {
+        const q = quickItems(c), n = k => q.filter(i => i.kind === k).length;
+        return h('a', { class: 'c2 quick-card', style: '--ic:#b45309', href: '#r-' + c.code },
+          h('span', { class: 'c2-row' },
+            h('span', { class: 'c2-ico' }, icon('spark')),
+            h('span', { class: 'c2-body' },
+              h('strong', null, 'مراجعة سريعة'),
+              h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من كل المقرر في مكان واحد`))));
+      })() : null,
       (c.lectures || []).length ? c.lectures.map((l, i) => {
         const total = (l.questions || []).length;
         const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
@@ -345,9 +430,11 @@
         h('ul', null, l.objectives.map(o => h('li', null, o)))));
     }
     (l.summary || []).forEach((s, si) => {
-      const sec = h('section', { id: 'sec-' + si, class: `section k${si % 5}` + (s.external ? ' external' : '') },
-        h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages)),
-        s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null);
+      const sec = h('section', { id: 'sec-' + si, class: `section k${si % 5}` + (s.external ? ' external' : '') + (s.tutor ? ' tutor' : '') },
+        h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages, s.tutor)),
+        s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null,
+        s.tutor ? h('div', { class: 'tutor-tag' }, '✍️ من ملخص المعلم') : null,
+        s.focus ? h('div', { class: 'focus-tag' }, h('strong', null, '⭐ ركّز عليه'), ' ', s.focus) : null);
       if (s.points) {
         const list = h(s.ordered ? 'ol' : 'ul', null, s.points.map(p => li(p, !s.ordered)));
         sec.append(list);
@@ -362,6 +449,8 @@
           h('tbody', null, s.table.rows.map(r => h('tr', null, r.map(t => h('td', null, t))))))));
       }
       if (s.widget && s.widget.type === 'ppc') sec.append(ppcWidget(s.widget));
+      if (s.widget && s.widget.type === 'demand') sec.append(demandWidget(s.widget));
+      if (s.widget && s.widget.type === 'elasticity') sec.append(elasticityWidget(s.widget));
       if (s.note) sec.append(h('div', { class: 'note' }, s.note));
       box.append(sec);
     });
@@ -466,6 +555,158 @@
       costTable);
   }
 
+  // ---------- رسم تفاعلي: دالة الطلب Qd = a − bP ومرونة الطلب السعرية ----------
+  function demandWidget(cfg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = (tag, attrs, text) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const fmt = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toString();
+    const W = 360, H = 270, L = 40, B = 36, T = 14, R = 14;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ppc-svg', role: 'img', 'aria-label': 'منحنى الطلب', direction: 'ltr' });
+    const aIn = h('input', { type: 'range', min: 6, max: 40, step: 1, value: cfg.a, dir: 'ltr', 'aria-label': 'العدد الثابت a' });
+    const bIn = h('input', { type: 'range', min: 1, max: 6, step: 0.5, value: cfg.b, dir: 'ltr', 'aria-label': 'الميل b' });
+    const p0In = h('input', { type: 'range', min: 0, max: 10, step: 0.5, value: cfg.p0, dir: 'ltr', 'aria-label': 'السعر الأول P0' });
+    const p1In = h('input', { type: 'range', min: 0, max: 10, step: 0.5, value: cfg.p1, dir: 'ltr', 'aria-label': 'السعر الثاني P1' });
+    const aOut = h('b'), bOut = h('b'), p0Out = h('b'), p1Out = h('b');
+    const eq = h('div', { class: 'eq' }), steps = h('div', { class: 'eq-steps' }), verdict = h('div', { class: 'verdict' });
+
+    function update() {
+      const a = +aIn.value, b = +bIn.value, pMax = a / b;
+      p0In.max = p1In.max = fmt(pMax, 1);
+      let p0 = Math.min(+p0In.value, pMax), p1 = Math.min(+p1In.value, pMax);
+      const q0 = a - b * p0, q1 = a - b * p1;
+      aOut.textContent = a; bOut.textContent = b; p0Out.textContent = p0; p1Out.textContent = p1;
+      eq.replaceChildren(h('bdi', { dir: 'ltr' }, `Qd = ${a} − ${b}P`));
+
+      // الرسم: السعر رأسي والكمية أفقي (كما في الشرائح)
+      svg.replaceChildren();
+      const qMax = Math.ceil(a / 5) * 5, pTop = Math.ceil(pMax);
+      const px = q => L + q / qMax * (W - L - R), py = p => H - B - p / pTop * (H - B - T);
+      for (let q = 0; q <= qMax; q += qMax / 5) {
+        svg.append(s('line', { x1: px(q), y1: py(0), x2: px(q), y2: py(pTop), class: 'grid' }));
+        svg.append(s('text', { x: px(q), y: H - B + 15, 'text-anchor': 'middle', class: 'tick' }, q));
+      }
+      const pStep = pTop > 10 ? 2 : 1;
+      for (let p = 0; p <= pTop; p += pStep) {
+        svg.append(s('line', { x1: px(0), y1: py(p), x2: px(qMax), y2: py(p), class: 'grid' }));
+        svg.append(s('text', { x: L - 7, y: py(p) + 4, 'text-anchor': 'end', class: 'tick' }, p));
+      }
+      svg.append(s('line', { x1: px(0), y1: py(0), x2: px(qMax), y2: py(0), class: 'axis' }));
+      svg.append(s('line', { x1: px(0), y1: py(0), x2: px(0), y2: py(pTop), class: 'axis' }));
+      svg.append(s('text', { x: px(qMax), y: H - 3, 'text-anchor': 'end', class: 'axis-label' }, 'Qd الكمية'));
+      svg.append(s('text', { x: L + 4, y: T + 4, class: 'axis-label' }, 'P السعر'));
+      svg.append(s('line', { x1: px(a), y1: py(0), x2: px(0), y2: py(pMax), class: 'curve' }));
+      svg.append(s('text', { x: px(a * 0.15) + 6, y: py(pMax * 0.85) - 6, class: 'pt-label' }, 'D'));
+      [[q0, p0, 'A'], [q1, p1, 'B']].forEach(([q, p, n]) => {
+        svg.append(s('line', { x1: px(q), y1: py(0), x2: px(q), y2: py(p), class: 'guide' }));
+        svg.append(s('line', { x1: px(0), y1: py(p), x2: px(q), y2: py(p), class: 'guide' }));
+        svg.append(s('circle', { cx: px(q), cy: py(p), r: 6, class: 'me ' + (n === 'A' ? 'on' : 'in') }));
+        svg.append(s('text', { x: px(q) + 8, y: py(p) - 8, class: 'pt-label' }, n));
+      });
+
+      // المرونة بطريقة المحاضرة: Ed = ((Q0 − Q1) / Q0) ÷ ((P0 − P1) / P0)
+      if (p0 === p1) {
+        steps.replaceChildren(h('span', null, 'اختر سعرين مختلفين لحساب المرونة.'));
+        verdict.className = 'verdict'; verdict.textContent = '';
+        return;
+      }
+      if (q0 === 0 || p0 === 0) {
+        steps.replaceChildren(h('span', null, 'السعر الأول أو الكمية الأولى صفر، فلا يمكن القسمة عليهما. غيّر السعر الأول.'));
+        verdict.className = 'verdict'; verdict.textContent = '';
+        return;
+      }
+      const dq = (q0 - q1) / q0, dp = (p0 - p1) / p0, ed = dq / dp, abs = Math.abs(ed);
+      steps.replaceChildren(
+        h('div', null, h('bdi', { dir: 'ltr' }, `A: P0 = ${p0} → Q0 = ${a} − ${b}×${p0} = ${fmt(q0)}`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `B: P1 = ${p1} → Q1 = ${a} − ${b}×${p1} = ${fmt(q1)}`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `Ed = ((Q0 − Q1) / Q0) ÷ ((P0 − P1) / P0)`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `Ed = (${fmt(q0 - q1)} / ${fmt(q0)}) ÷ (${fmt(p0 - p1)} / ${p0}) = ${fmt(dq, 3)} ÷ ${fmt(dp, 3)} = `), h('b', null, h('bdi', { dir: 'ltr' }, fmt(ed)))));
+      let cls, text;
+      if (Math.abs(abs - 1) < 0.005) { cls = 'in'; text = 'طلب متكافئ المرونة (أحادي): |Ed| = 1، التغير في الكمية يساوي التغير في السعر.'; }
+      else if (abs > 1) { cls = 'on'; text = `طلب مرن: |Ed| = ${fmt(abs)} أكبر من 1، الكمية تتغير بنسبة أكبر من تغير السعر.`; }
+      else { cls = 'out'; text = `طلب غير مرن: |Ed| = ${fmt(abs)} أقل من 1، الكمية تتغير بنسبة أقل من تغير السعر.`; }
+      verdict.className = 'verdict ' + cls; verdict.textContent = text;
+    }
+    [aIn, bIn, p0In, p1In].forEach(i => i.addEventListener('input', update));
+    update();
+
+    return h('div', { class: 'ppc' },
+      h('div', { class: 'ppc-head' }, '🧪 جرّب بنفسك: دالة الطلب والمرونة'),
+      eq,
+      svg,
+      h('label', { class: 'slider' }, h('span', null, 'العدد الثابت a: ', aOut), aIn),
+      h('label', { class: 'slider' }, h('span', null, 'الميل b: ', bOut), bIn),
+      h('label', { class: 'slider' }, h('span', null, 'السعر الأول P0 (النقطة A): ', p0Out), p0In),
+      h('label', { class: 'slider' }, h('span', null, 'السعر الثاني P1 (النقطة B): ', p1Out), p1In),
+      h('div', { class: 'meta' }, 'خطوات حساب مرونة الطلب السعرية بين النقطتين (بطريقة المحاضرة):'),
+      steps,
+      verdict);
+  }
+
+  // ---------- حاسبة المرونات الثلاث (بطريقة المحاضرة) ----------
+  function elasticityWidget(cfg) {
+    const TYPES = {
+      price: { name: 'مرونة الطلب السعرية', q: 'الكمية المطلوبة Q', x: 'السعر P', sym: 'Ed', xs: 'P' },
+      income: { name: 'مرونة الطلب الدخلية', q: 'الكمية المطلوبة Q', x: 'الدخل I', sym: 'Edi', xs: 'I' },
+      cross: { name: 'مرونة الطلب التقاطعية', q: 'الكمية المطلوبة من (X) Qx', x: 'سعر السلعة (Y) Py', sym: 'Ed(x,y)', xs: 'Py' },
+    };
+    let type = cfg.kind || 'price';
+    const fmt = (x, d = 3) => (Math.round(x * 10 ** d) / 10 ** d).toString();
+    const num = (v, label) => h('input', { type: 'number', step: 'any', value: v, dir: 'ltr', inputmode: 'decimal', 'aria-label': label, class: 'num-in' });
+    const v = cfg.values || {};
+    const q0 = num(v.q0 ?? 8, 'Q0'), q1 = num(v.q1 ?? 6, 'Q1'), x0 = num(v.x0 ?? 1, 'X0'), x1 = num(v.x1 ?? 2, 'X1');
+    const qL0 = h('span'), qL1 = h('span'), xL0 = h('span'), xL1 = h('span');
+    const steps = h('div', { class: 'eq-steps' }), verdict = h('div', { class: 'verdict' });
+    const tabs = h('div', { class: 'row snaps' });
+    function drawTabs() {
+      tabs.replaceChildren(...Object.entries(TYPES).map(([k, t]) =>
+        h('button', { type: 'button', class: 'chip' + (k === type ? ' chip-on' : ''), onclick: () => { type = k; drawTabs(); update(); } }, t.name)));
+    }
+    function update() {
+      const t = TYPES[type];
+      qL0.textContent = t.q + ' قبل (Q0)'; qL1.textContent = t.q + ' بعد (Q1)';
+      xL0.textContent = t.x + ' قبل (' + t.xs + '0)'; xL1.textContent = t.x + ' بعد (' + t.xs + '1)';
+      const a = +q0.value, b = +q1.value, c = +x0.value, d = +x1.value;
+      if (!a || !c || c === d || [a, b, c, d].some(n => Number.isNaN(n))) {
+        steps.replaceChildren(h('span', null, 'أدخل قيمًا صحيحة: القيمة الأولى لا تساوي صفرًا، والقيمتان الثانيتان مختلفتان.'));
+        verdict.className = 'verdict'; verdict.textContent = ''; return;
+      }
+      const dq = (a - b) / a, dx = (c - d) / c, e = dq / dx;
+      steps.replaceChildren(
+        h('div', null, h('bdi', { dir: 'ltr' }, `${t.sym} = ((Q0 − Q1) / Q0) ÷ ((${t.xs}0 − ${t.xs}1) / ${t.xs}0)`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `${t.sym} = (${fmt(a - b)} / ${a}) ÷ (${fmt(c - d)} / ${c}) = ${fmt(dq)} ÷ ${fmt(dx)} = `), h('b', null, h('bdi', { dir: 'ltr' }, fmt(e, 2)))));
+      const abs = Math.abs(e);
+      let cls = 'in', text = '';
+      if (type === 'price') {
+        if (Math.abs(abs - 1) < 0.005) text = 'طلب متكافئ المرونة (أحادي): |Ed| = 1.';
+        else if (abs > 1) { cls = 'on'; text = `طلب مرن: |Ed| = ${fmt(abs, 2)} > 1.`; }
+        else { cls = 'out'; text = `طلب غير مرن: |Ed| = ${fmt(abs, 2)} < 1.`; }
+      } else if (type === 'income') {
+        if (e > 0) { cls = 'on'; text = `مرونة دخلية موجبة (${fmt(e, 2)}): الكمية المطلوبة تزيد مع زيادة الدخل (علاقة طردية؛ سلعة عادية).`; }
+        else if (e < 0) { cls = 'out'; text = `مرونة دخلية سالبة (${fmt(e, 2)}): الكمية المطلوبة تقل مع زيادة الدخل (علاقة عكسية؛ سلعة دنيا).`; }
+        else text = 'المرونة الدخلية صفر: الكمية لا تتأثر بالدخل.';
+      } else {
+        if (e > 0) { cls = 'on'; text = `إشارة المرونة موجبة (${fmt(e, 2)}): السلعتان بديلتان.`; }
+        else if (e < 0) { cls = 'out'; text = `إشارة المرونة سالبة (${fmt(e, 2)}): السلعتان مكملتان.`; }
+        else text = 'المرونة صفر: لا علاقة بين السلعتين.';
+      }
+      verdict.className = 'verdict ' + cls; verdict.textContent = text;
+    }
+    [q0, q1, x0, x1].forEach(i => i.addEventListener('input', update));
+    drawTabs(); update();
+    const field = (lab, inp) => h('label', { class: 'num-field' }, lab, inp);
+    return h('div', { class: 'ppc' },
+      h('div', { class: 'ppc-head' }, '🧮 حاسبة المرونة (بطريقة المحاضرة)'),
+      tabs,
+      h('div', { class: 'num-grid' }, field(qL0, q0), field(qL1, q1), field(xL0, x0), field(xL1, x1)),
+      steps, verdict,
+      h('div', { class: 'meta' }, 'جرّب أرقام أمثلة المحاضرة وتحقق من النتائج.'));
+  }
+
   function discuss(box, l) {
     box.append(h('p', { class: 'sub' }, 'أسئلة طرحها المحاضر للنقاش. فكّر في إجابتك، ثم ارجع إلى الملخص.'));
     (l.discussion || []).forEach(d => box.append(h('div', { class: 'card' }, d.q, src(d.pages))));
@@ -538,7 +779,7 @@
         });
         block.append(h('div', { class: 'explain' },
           h('strong', { class: ok ? 'ok' : 'no' }, ok ? 'إجابة صحيحة. ' : (given === undefined ? 'لم تُجب. ' : 'إجابة خاطئة. ')),
-          q.explanation, src(q.pages),
+          q.explanation, src(q.pages, q.tutor),
           list.length > 1 ? h('span', { class: 'src' }, unitLabel(it.l) + ' ' + it.l.number) : null));
       });
       save(); markStudy();
@@ -605,7 +846,7 @@
         flipped = true;
         const show = () => {
           face.classList.add('backside');
-          face.replaceChildren(h('div', { class: 'side' }, it.c.front), h('div', { class: 'back' }, it.c.back), h('div', null, src(it.c.pages)));
+          face.replaceChildren(h('div', { class: 'side' }, it.c.front), h('div', { class: 'back' }, it.c.back), h('div', null, src(it.c.pages, it.c.tutor)));
           face.classList.remove('turn');
           actions.append(
             h('button', { class: 'btn ghost', onclick: () => rate(it, false) }, 'لم أتذكرها'),
@@ -668,6 +909,7 @@
     let m;
     if ((m = hash.match(/^c-(.+)$/))) return viewCourse(m[1]);
     if ((m = hash.match(/^l-(.+)-(summary|quiz|cards|discuss)$/))) return viewLecture(m[1], m[2]);
+    if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
     return viewHome();
   }
@@ -769,22 +1011,6 @@
       sig.replaceWith(link);
     }
   }
-
-  const resetBtn = document.getElementById('reset');
-  let resetArmed = false;
-  resetBtn.addEventListener('click', () => {
-    if (!resetArmed) {
-      resetArmed = true;
-      resetBtn.textContent = 'اضغط مرة أخرى للتأكيد: سيُمسح تقدمك';
-      setTimeout(() => { resetArmed = false; resetBtn.textContent = 'مسح تقدمي'; }, 5000);
-      return;
-    }
-    resetArmed = false;
-    resetBtn.textContent = 'مسح تقدمي';
-    try { localStorage.removeItem(KEY); localStorage.removeItem(DAYS_KEY); } catch (e) { /* */ }
-    P = { q: {}, c: {} };
-    route();
-  });
 
   route();
 })();
