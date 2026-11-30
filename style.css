@@ -520,6 +520,21 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
   .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* الاختبارات النهائية */
+.cd-card a.cd-top { color: inherit; }
+.exam-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.exam-head strong { font-size: 18px; }
+.exam-left { font-size: 14px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 12px; }
+.exam-item.done { opacity: .55; }
+.exam-mini { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-bottom: -6px; }
+.exam-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; line-height: 1.6; }
+.exam-row + .exam-row { border-top: 1px solid var(--line); }
+.exam-row > span:first-child { min-width: 0; }
+.exam-date { flex: none; font-size: 13px; color: var(--muted); }
+.exam-row.done { opacity: .55; }
+.exam-chip { align-self: flex-start; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--gold); background: var(--gold-soft); border-radius: 999px; padding: 1px 12px; }
+.exam-chip.done { color: var(--muted); background: var(--line); }
+
 /* دليل الاستخدام */
 .help-link { font-size: 14px; font-weight: 600; background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; }
 .help-step { display: flex; gap: 12px; align-items: flex-start; }

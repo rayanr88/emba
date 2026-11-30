@@ -184,24 +184,56 @@
     return out;
   }
 
-  // ---------- عدّاد الاختبارات النهائية (من content/site.json: exams_start) ----------
-  function examCountdown() {
-    const start = DATA.site && DATA.site.exams_start;
-    if (!start) return null;
-    const [y, m, d] = start.split('-').map(Number);
+  // ---------- الاختبارات النهائية (من content/site.json: exams) ----------
+  const examList = () => ((DATA.site && DATA.site.exams && DATA.site.exams.list) || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  function daysTo(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
     const now = new Date(), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const days = Math.round((new Date(y, m - 1, d) - today0) / DAY);
-    if (days < 0) return null;
-    const dateTxt = new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
-    if (days === 0) return h('div', { class: 'countdown' }, h('span', { class: 'days' }, '🎯'),
-      h('span', { class: 'lbl' }, h('b', null, 'اليوم تبدأ الاختبارات النهائية.'), ' بالتوفيق للجميع!'));
-    const big = days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+    return Math.round((new Date(y, m - 1, d) - today0) / DAY);
+  }
+  function dateText(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  const leftText = days => days === 0 ? 'اليوم' : days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+  // "متبقي ٢١ يومًا" على بطاقة كل مقرر
+  function examChip(code) {
+    const e = examList().find(x => x.code === code);
+    if (!e) return null;
+    const days = daysTo(e.date);
+    const text = days < 0 ? 'انتهى الاختبار' : days === 0 ? 'الاختبار اليوم'
+      : 'متبقي ' + (days === 1 ? 'يوم واحد' : days === 2 ? 'يومان' : `${days} ${days > 10 ? 'يومًا' : 'أيام'}`);
+    return h('span', { class: 'exam-chip' + (days < 0 ? ' done' : '') }, text);
+  }
+  function examCountdown() {
+    const next = examList().find(e => daysTo(e.date) >= 0);
+    if (!next) return null;
+    const c = findCourse(next.code), days = daysTo(next.date);
     return h('div', { class: 'cd-card' },
-      h('div', { class: 'cd-top' },
+      h('a', { class: 'cd-top', href: '#exams' },
         h('div', null,
-          h('div', { class: 'cd-small' }, `الاختبارات النهائية · تبدأ ${dateTxt}`),
-          h('div', { class: 'cd-big' }, big)),
+          h('div', { class: 'cd-small' }, `أقرب اختبار نهائي: ${c ? c.name : next.code}`),
+          h('div', { class: 'cd-big' }, leftText(days)),
+          h('div', { class: 'cd-small' }, dateText(next.date))),
         h('span', { class: 'cd-ico' }, icon('calendar'))));
+  }
+  function viewExams() {
+    const ex = (DATA.site && DATA.site.exams) || {};
+    render(
+      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('h1', null, 'جدول الاختبارات النهائية'),
+      h('p', { class: 'sub' }, [ex.place, ex.section ? 'الشعبة ' + ex.section : null].filter(Boolean).join(' · ')),
+      examList().map(e => {
+        const c = findCourse(e.code), days = daysTo(e.date);
+        return h('a', { class: 'card link-card exam-item' + (days < 0 ? ' done' : ''), href: '#c-' + e.code },
+          h('div', { class: 'exam-head' },
+            h('strong', null, c ? c.name : e.code),
+            h('span', { class: 'exam-left' }, days < 0 ? 'انتهى' : leftText(days))),
+          h('div', null, dateText(e.date), ' · ', ex.time),
+          h('div', { class: 'meta' }, 'الموافق ', h('bdi', { dir: 'ltr' }, e.hijri), ' هـ · ', e.code));
+      }),
+      h('p', { class: 'meta' }, 'الجدول للشعبة المذكورة. تأكد من موعدك في النظام الأكاديمي.'),
+    );
   }
 
   // ---------- أيقونات (خطوط بسيطة) ----------
@@ -268,7 +300,8 @@
           h('span', { class: 'c2-ico' }, icon(look.icon)),
           h('span', { class: 'c2-body' },
             h('strong', null, c.name),
-            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`)),
+            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`),
+            examChip(c.code)),
           c.lectures.some(hasWidget) ? h('span', { class: 'c2-tag' }, 'رسوم تفاعلية') : null),
         h('span', { class: 'bar2' }, fill));
     };
@@ -288,13 +321,18 @@
         ) : null,
         h('div', { class: 'course-list' }, all.filter(c => c.lectures).map(courseCard)),
         h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
-        h('div', { class: 'c2 exam2', style: '--ic:#3730a3' },
+        h('a', { class: 'c2 exam2', style: '--ic:#3730a3', href: '#exams' },
           h('span', { class: 'c2-row' },
             h('span', { class: 'c2-ico' }, icon('clock')),
             h('span', { class: 'c2-body' },
               h('strong', null, 'جدول الاختبارات النهائية'),
-              h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
-            h('span', { class: 'c2-tag soon-t' }, 'قريبًا')))),
+              h('span', { class: 'meta' }, (DATA.site && DATA.site.exams && DATA.site.exams.time) || ''))),
+          h('span', { class: 'exam-mini' }, examList().map(e => {
+            const c = findCourse(e.code);
+            return h('span', { class: 'exam-row' + (daysTo(e.date) < 0 ? ' done' : '') },
+              h('span', null, c ? c.name : e.code),
+              h('span', { class: 'exam-date' }, dateText(e.date)));
+          })))),
       h('aside', { class: 'home-side' },
         cd || quote,
         h('div', { class: 'stats2' }, nums),
@@ -1331,6 +1369,7 @@
     if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
     if (hash === 'help') return viewHelp();
+    if (hash === 'exams') return viewExams();
     return viewHome();
   }
   window.addEventListener('hashchange', route);
