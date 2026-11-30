@@ -261,6 +261,27 @@
     '6102': { icon: 'layers', color: '#0f6b52' },
   };
 
+  // ---------- التحية والتاريخ والساعة (حسب توقيت جهاز الطالب) ----------
+  // صباح الخير 5–11 · مساء الخير بقية اليوم (ومنه الواحدة ليلًا) · شمس من 5 صباحًا إلى 6 مساءً، وهلال في الليل
+  function helloBar() {
+    const ico = h('span', { class: 'hello-ico', 'aria-hidden': 'true' });
+    const word = h('strong'), date = h('span', { class: 'hello-date' }), clock = h('span', { class: 'hello-time' });
+    const bar = h('div', { class: 'hello' }, ico, h('span', { class: 'hello-text' }, word, date), clock);
+    function tick() {
+      const now = new Date(), hour = now.getHours(), night = hour >= 18 || hour < 5;
+      word.textContent = hour >= 5 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
+      ico.textContent = night ? '🌙' : '🌞';
+      clock.textContent = now.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true });
+      const greg = now.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const hijri = now.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+      date.replaceChildren(h('span', null, greg), h('span', null, hijri));
+      document.documentElement.dataset.time = night ? 'night' : 'day'; // لإخفاء شمس رسمة طويق ليلًا
+    }
+    tick();
+    const timer = setInterval(() => { if (!bar.isConnected) return clearInterval(timer); tick(); }, 5000);
+    return bar;
+  }
+
   // ---------- الصفحة الرئيسية ----------
   function viewHome() {
     const wrong = wrongQuestions(lectures).length, due = dueCards(lectures).length;
@@ -309,6 +330,7 @@
     // المقررات أولًا لتظهر من أول دخول؛ العدّاد والإحصائيات في عمود جانبي (وتحت المقررات في الجوال)
     render(h('div', { class: 'home' },
       h('div', { class: 'home-main' },
+        helloBar(),
         h('section', { class: 'intro' },
           h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
           h('h1', null, 'حيث يلتقي العلم بالطموح'),
