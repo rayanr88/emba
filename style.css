@@ -432,3 +432,8 @@ a.c2:hover { transform: translateY(-2px); }
 .quick-text { line-height: 1.8; }
 .quick-text .term { color: var(--qc); }
 .progress-note { margin-top: 18px; }
+
+/* دالة الطلب */
+.eq { font-size: 22px; font-weight: 700; text-align: center; color: var(--accent); margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.eq-steps { background: var(--surface); border-radius: 12px; padding: 10px 12px; margin: 6px 0; font-size: 14px; line-height: 2; font-variant-numeric: tabular-nums; overflow-x: auto; }
+.eq-steps b { color: var(--accent); font-size: 16px; }

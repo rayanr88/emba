@@ -446,6 +446,7 @@
           h('tbody', null, s.table.rows.map(r => h('tr', null, r.map(t => h('td', null, t))))))));
       }
       if (s.widget && s.widget.type === 'ppc') sec.append(ppcWidget(s.widget));
+      if (s.widget && s.widget.type === 'demand') sec.append(demandWidget(s.widget));
       if (s.note) sec.append(h('div', { class: 'note' }, s.note));
       box.append(sec);
     });
@@ -548,6 +549,98 @@
       verdict,
       h('div', { class: 'meta' }, `تكلفة الفرصة البديلة عند الانتقال على المنحنى (${cfg.unit}). لاحظ أنها تتزايد:`),
       costTable);
+  }
+
+  // ---------- رسم تفاعلي: دالة الطلب Qd = a − bP ومرونة الطلب السعرية ----------
+  function demandWidget(cfg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const s = (tag, attrs, text) => {
+      const el = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    const fmt = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toString();
+    const W = 360, H = 270, L = 40, B = 36, T = 14, R = 14;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'ppc-svg', role: 'img', 'aria-label': 'منحنى الطلب', direction: 'ltr' });
+    const aIn = h('input', { type: 'range', min: 6, max: 40, step: 1, value: cfg.a, dir: 'ltr', 'aria-label': 'العدد الثابت a' });
+    const bIn = h('input', { type: 'range', min: 1, max: 6, step: 0.5, value: cfg.b, dir: 'ltr', 'aria-label': 'الميل b' });
+    const p0In = h('input', { type: 'range', min: 0, max: 10, step: 0.5, value: cfg.p0, dir: 'ltr', 'aria-label': 'السعر الأول P0' });
+    const p1In = h('input', { type: 'range', min: 0, max: 10, step: 0.5, value: cfg.p1, dir: 'ltr', 'aria-label': 'السعر الثاني P1' });
+    const aOut = h('b'), bOut = h('b'), p0Out = h('b'), p1Out = h('b');
+    const eq = h('div', { class: 'eq' }), steps = h('div', { class: 'eq-steps' }), verdict = h('div', { class: 'verdict' });
+
+    function update() {
+      const a = +aIn.value, b = +bIn.value, pMax = a / b;
+      p0In.max = p1In.max = fmt(pMax, 1);
+      let p0 = Math.min(+p0In.value, pMax), p1 = Math.min(+p1In.value, pMax);
+      const q0 = a - b * p0, q1 = a - b * p1;
+      aOut.textContent = a; bOut.textContent = b; p0Out.textContent = p0; p1Out.textContent = p1;
+      eq.replaceChildren(h('bdi', { dir: 'ltr' }, `Qd = ${a} − ${b}P`));
+
+      // الرسم: السعر رأسي والكمية أفقي (كما في الشرائح)
+      svg.replaceChildren();
+      const qMax = Math.ceil(a / 5) * 5, pTop = Math.ceil(pMax);
+      const px = q => L + q / qMax * (W - L - R), py = p => H - B - p / pTop * (H - B - T);
+      for (let q = 0; q <= qMax; q += qMax / 5) {
+        svg.append(s('line', { x1: px(q), y1: py(0), x2: px(q), y2: py(pTop), class: 'grid' }));
+        svg.append(s('text', { x: px(q), y: H - B + 15, 'text-anchor': 'middle', class: 'tick' }, q));
+      }
+      const pStep = pTop > 10 ? 2 : 1;
+      for (let p = 0; p <= pTop; p += pStep) {
+        svg.append(s('line', { x1: px(0), y1: py(p), x2: px(qMax), y2: py(p), class: 'grid' }));
+        svg.append(s('text', { x: L - 7, y: py(p) + 4, 'text-anchor': 'end', class: 'tick' }, p));
+      }
+      svg.append(s('line', { x1: px(0), y1: py(0), x2: px(qMax), y2: py(0), class: 'axis' }));
+      svg.append(s('line', { x1: px(0), y1: py(0), x2: px(0), y2: py(pTop), class: 'axis' }));
+      svg.append(s('text', { x: px(qMax), y: H - 3, 'text-anchor': 'end', class: 'axis-label' }, 'Qd الكمية'));
+      svg.append(s('text', { x: L + 4, y: T + 4, class: 'axis-label' }, 'P السعر'));
+      svg.append(s('line', { x1: px(a), y1: py(0), x2: px(0), y2: py(pMax), class: 'curve' }));
+      svg.append(s('text', { x: px(a * 0.15) + 6, y: py(pMax * 0.85) - 6, class: 'pt-label' }, 'D'));
+      [[q0, p0, 'A'], [q1, p1, 'B']].forEach(([q, p, n]) => {
+        svg.append(s('line', { x1: px(q), y1: py(0), x2: px(q), y2: py(p), class: 'guide' }));
+        svg.append(s('line', { x1: px(0), y1: py(p), x2: px(q), y2: py(p), class: 'guide' }));
+        svg.append(s('circle', { cx: px(q), cy: py(p), r: 6, class: 'me ' + (n === 'A' ? 'on' : 'in') }));
+        svg.append(s('text', { x: px(q) + 8, y: py(p) - 8, class: 'pt-label' }, n));
+      });
+
+      // المرونة بطريقة المحاضرة: Ed = ((Q0 − Q1) / Q0) ÷ ((P0 − P1) / P0)
+      if (p0 === p1) {
+        steps.replaceChildren(h('span', null, 'اختر سعرين مختلفين لحساب المرونة.'));
+        verdict.className = 'verdict'; verdict.textContent = '';
+        return;
+      }
+      if (q0 === 0 || p0 === 0) {
+        steps.replaceChildren(h('span', null, 'السعر الأول أو الكمية الأولى صفر، فلا يمكن القسمة عليهما. غيّر السعر الأول.'));
+        verdict.className = 'verdict'; verdict.textContent = '';
+        return;
+      }
+      const dq = (q0 - q1) / q0, dp = (p0 - p1) / p0, ed = dq / dp, abs = Math.abs(ed);
+      steps.replaceChildren(
+        h('div', null, h('bdi', { dir: 'ltr' }, `A: P0 = ${p0} → Q0 = ${a} − ${b}×${p0} = ${fmt(q0)}`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `B: P1 = ${p1} → Q1 = ${a} − ${b}×${p1} = ${fmt(q1)}`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `Ed = ((Q0 − Q1) / Q0) ÷ ((P0 − P1) / P0)`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `Ed = (${fmt(q0 - q1)} / ${fmt(q0)}) ÷ (${fmt(p0 - p1)} / ${p0}) = ${fmt(dq, 3)} ÷ ${fmt(dp, 3)} = `), h('b', null, h('bdi', { dir: 'ltr' }, fmt(ed)))));
+      let cls, text;
+      if (Math.abs(abs - 1) < 0.005) { cls = 'in'; text = 'طلب متكافئ المرونة (أحادي): |Ed| = 1، التغير في الكمية يساوي التغير في السعر.'; }
+      else if (abs > 1) { cls = 'on'; text = `طلب مرن: |Ed| = ${fmt(abs)} أكبر من 1، الكمية تتغير بنسبة أكبر من تغير السعر.`; }
+      else { cls = 'out'; text = `طلب غير مرن: |Ed| = ${fmt(abs)} أقل من 1، الكمية تتغير بنسبة أقل من تغير السعر.`; }
+      verdict.className = 'verdict ' + cls; verdict.textContent = text;
+    }
+    [aIn, bIn, p0In, p1In].forEach(i => i.addEventListener('input', update));
+    update();
+
+    return h('div', { class: 'ppc' },
+      h('div', { class: 'ppc-head' }, '🧪 جرّب بنفسك: دالة الطلب والمرونة'),
+      eq,
+      svg,
+      h('label', { class: 'slider' }, h('span', null, 'العدد الثابت a: ', aOut), aIn),
+      h('label', { class: 'slider' }, h('span', null, 'الميل b: ', bOut), bIn),
+      h('label', { class: 'slider' }, h('span', null, 'السعر الأول P0 (النقطة A): ', p0Out), p0In),
+      h('label', { class: 'slider' }, h('span', null, 'السعر الثاني P1 (النقطة B): ', p1Out), p1In),
+      h('div', { class: 'meta' }, 'خطوات حساب مرونة الطلب السعرية بين النقطتين (بطريقة المحاضرة):'),
+      steps,
+      verdict);
   }
 
   function discuss(box, l) {
