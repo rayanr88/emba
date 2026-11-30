@@ -379,7 +379,7 @@
       h('a', { href: '#c-' + c.code, class: ext ? null : 'on' }, h('span', { class: 'p-ico' }, '📘'),
         h('span', null, h('strong', null, 'محتوى المقرر'), h('small', null, 'من شرائح المحاضر'))),
       h('a', { href: '#x-' + c.code, class: ext ? 'on' : null }, h('span', { class: 'p-ico' }, '✍️'),
-        h('span', null, h('strong', null, 'ملخصات خارجية'), h('small', null, 'من معلم خصوصي')))) : null;
+        h('span', null, h('strong', null, 'ملخصات خارجية'), h('small', null, 'ملخصات مساندة للمذاكرة')))) : null;
     const lectureList = list => list.map((l, i) => {
       const total = (l.questions || []).length;
       const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
@@ -398,7 +398,7 @@
       h('h1', null, c.name),
       h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
       parts,
-      h('div', { class: 'ext-note' }, 'ملخصات كتبها معلمون خصوصيون للمحاضرات، منفصلة عن محتوى المقرر. المرجع الأساسي يبقى شرائح المحاضر.'),
+      h('div', { class: 'ext-note' }, 'ملخصات مساندة للمحاضرات، منفصلة عن محتوى المقرر. المرجع الأساسي يبقى شرائح المحاضر.'),
       lectureList(c.extras),
     );
     render(
@@ -430,7 +430,7 @@
     render(
       h('a', { href: (l.tutor ? '#x-' : '#c-') + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر') + (l.tutor ? ' · ملخصات خارجية' : '')),
       h('h1', null, `${unitLabel(l)} ${l.number}: ${l.title}`),
-      l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص خارجي من معلم خصوصي، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات ملخصه.') : null,
+      l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص خارجي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
       l.title_en ? h('p', { class: 'sub', dir: 'ltr', style: 'text-align:right' }, l.title_en) : null,
       h('nav', { class: 'tabs' }, TABS.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null }, label))),
       body,
@@ -450,7 +450,7 @@
       const sec = h('section', { id: 'sec-' + si, class: `section k${si % 5}` + (s.external ? ' external' : '') },
         h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages, l.tutor)),
         s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null,
-        s.focus ? h('div', { class: 'focus-tag' }, h('strong', null, '⭐ ركّز عليه'), ' ', s.focus) : null);
+        s.focus ? h('div', { class: 'focus-tag' }, h('strong', null, '⭐ مهم، ركّز عليه'), s.focus === true ? null : ' · ' + s.focus) : null);
       if (s.points) {
         const list = h(s.ordered ? 'ol' : 'ul', null, s.points.map(p => li(p, !s.ordered)));
         sec.append(list);
