@@ -504,6 +504,92 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 .ft-in.bad { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--bad); }
 .ft-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
 
+/* الصفحة الرئيسية: المقررات أولًا، والعدّاد والإحصائيات في عمود جانبي على الشاشات العريضة */
+.course-list { display: grid; gap: 10px; margin-top: 10px; }
+.course-list .c2 { margin: 0; justify-content: space-between; }
+.home-side { margin-top: 22px; }
+.about2 { margin-top: 14px; padding: 0 2px; }
+.home-side > p.meta { font-size: 14px; color: var(--muted); }
+.contact-link { display: inline-block; font-weight: 700; text-decoration: underline; }
+@media (min-width: 640px) { .course-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) {
+  main:has(> .home), main:has(> .home) ~ .foot { max-width: 1120px; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+  .home-side { margin-top: 10px; }
+  .home-side .cd-card, .home-side .quote-solo { margin-top: 0; }
+  .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* زر إلغاء كل التظليل: بجانب زر علّم */
 .ink-fab.hl-clear { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: .88rem; padding: 10px 14px; }
 .ink-fab.hl-clear[hidden] { display: none; }
+
+/* =====================================================================
+   التصاميم الثلاثة: عسير · طويق · ليلي (data-design على عنصر الصفحة)
+   ===================================================================== */
+#theme { font-size: 17px; line-height: 1; }
+.topbar nav { position: relative; }
+.design-menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 20; display: flex; flex-direction: column; gap: 4px; min-width: 150px; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, .22); }
+.design-menu[hidden] { display: none; }
+.design-menu button { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: start; }
+.design-menu button.on { background: var(--accent-soft); font-weight: 700; }
+.design-menu i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+
+/* ----- ليلي ----- */
+:root[data-design="night"] {
+  --bg: #0b1526; --surface: #132440; --text: #eaf3ff; --muted: #9db3d1; --line: #243a5c;
+  --accent: #7cc4ff; --accent-2: #0b1526; --accent-soft: #17345a; --gold: #ffd27a; --gold-2: #ffdf9e; --gold-soft: #33301f;
+  --good: #7fd89a; --good-soft: #14352a; --bad: #ff8f8f; --bad-soft: #3d2030; --on-accent: #06182c;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .35);
+  --c0: #66d9c0; --c0s: #123a3c; --c1: #f2c56b; --c1s: #342d1d; --c2: #c0a6ff; --c2s: #2a2650;
+  --c3: #82c8ff; --c3s: #153354; --c4: #ffa58a; --c4s: #3b2631;
+}
+:root[data-design="night"] body { background: radial-gradient(120% 70% at 80% 0%, #1d3a66 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+:root[data-design="night"] .c2:not(.soon2), :root[data-design="night"] .stats2 .stat, :root[data-design="night"] .info2:not(.muted) { border: 1px solid rgba(160, 200, 255, .14); }
+:root[data-design="night"] .cd-card { background: linear-gradient(135deg, #1b4a7e, #2a6aa8 60%, #4c8fc7); color: #fff; }
+:root[data-design="night"] .c2-ico, :root[data-design="night"] .c2-tag:not(.soon-t) { color: color-mix(in srgb, var(--ic) 40%, #fff); background: color-mix(in srgb, var(--ic) 45%, transparent); }
+:root[data-design="night"] .signature { background: radial-gradient(100% 120% at 50% 0%, rgba(255, 210, 122, .2), transparent 60%), linear-gradient(135deg, #10294a, #1b4a7e); }
+:root[data-design="night"] .intro { position: relative; padding: 18px 20px 96px; border-radius: 26px; overflow: hidden;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath fill='%23ffe3a3' d='M26 4A19 19 0 1 0 40 31A15 15 0 0 1 26 4Z'/%3E%3C/svg%3E") left 18px top 14px / 40px 40px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' width='400' height='120'%3E%3Ccircle cx='18' cy='22' r='1.3' fill='%23eaf3ff' opacity='0.9'/%3E%3Ccircle cx='64' cy='58' r='0.9' fill='%23eaf3ff' opacity='0.6'/%3E%3Ccircle cx='102' cy='14' r='1' fill='%23eaf3ff' opacity='0.7'/%3E%3Ccircle cx='151' cy='42' r='1.5' fill='%23eaf3ff' opacity='0.9'/%3E%3Ccircle cx='196' cy='66' r='0.8' fill='%23eaf3ff' opacity='0.5'/%3E%3Ccircle cx='228' cy='12' r='1.1' fill='%23eaf3ff' opacity='0.8'/%3E%3Ccircle cx='274' cy='48' r='0.9' fill='%23eaf3ff' opacity='0.6'/%3E%3Ccircle cx='316' cy='24' r='1.4' fill='%23eaf3ff' opacity='0.9'/%3E%3Ccircle cx='352' cy='64' r='0.8' fill='%23eaf3ff' opacity='0.5'/%3E%3Ccircle cx='384' cy='36' r='1' fill='%23eaf3ff' opacity='0.7'/%3E%3C/svg%3E") top left / 400px 120px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath fill='%232d548a' d='M0 78L100 38L180 66L280 24L370 70L470 44L560 74L660 28L740 62L800 42V120H0Z'/%3E%3Cpath fill='%231c3c6b' d='M0 98L120 62L220 90L340 56L440 94L570 66L670 92L800 68V120H0Z'/%3E%3Cpath fill='%230e2346' d='M0 110L140 90L270 108L410 88L530 110L690 92L800 106V120H0Z'/%3E%3Cpath fill='%23ffd27a' d='M118 103h5v4h-5zM134 100h5v4h-5zM150 105h5v4h-5zM396 99h5v4h-5zM414 96h5v4h-5zM674 102h5v4h-5zM694 100h5v4h-5z'/%3E%3C/svg%3E") bottom / 100% 100px no-repeat,
+    linear-gradient(180deg, #0f2243, #234c85); }
+@media (max-width: 959px) { :root[data-design="night"] .intro { padding: 14px 16px 52px; background-size: 34px 34px, 400px 120px, 100% 60px, auto; } }
+
+/* ----- طويق ----- */
+:root[data-design="tuwaiq"] {
+  --bg: #f4ebe0; --surface: #fffaf3; --text: #3a2618; --muted: #85705f; --line: #e6d5c2;
+  --accent: #8a4b2a; --accent-2: #4a2614; --accent-soft: #f3e0d0; --gold: #b9701f; --gold-2: #eab870; --gold-soft: #fbecd6;
+  --on-accent: #fff8ef; --shadow: 0 2px 4px rgba(90, 50, 20, .06), 0 10px 24px rgba(90, 50, 20, .09);
+  --c0: #7a4a2b; --c0s: #f3e3d4;
+}
+:root[data-design="tuwaiq"] body { background: radial-gradient(90% 50% at 100% 0%, #f8dcb8, transparent 70%), var(--bg); }
+:root[data-design="tuwaiq"] .cd-card { background: radial-gradient(90% 120% at 0% 100%, rgba(255, 170, 80, .45), transparent 60%), linear-gradient(135deg, #5a2f1a, #8a4b2a); color: #fff8ef; }
+:root[data-design="tuwaiq"] .c2:not(.soon2) { border: 1px solid var(--line); }
+:root[data-design="tuwaiq"] .signature { background: radial-gradient(100% 120% at 50% 0%, rgba(234, 184, 112, .28), transparent 60%), linear-gradient(135deg, #4a2614, #7a4126); }
+:root[data-design="tuwaiq"] .intro { position: relative; padding: 18px 20px 96px; border-radius: 26px; overflow: hidden;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='16' fill='%23f2a94e'/%3E%3C/svg%3E") left 18px top 14px / 40px 40px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath fill='%23e6c29a' d='M0 62H380L420 66L440 42L452 38H560L572 44L590 40H700L716 62L750 68H800V120H0Z'/%3E%3Cpath fill='%23c4854f' d='M0 44L22 42L34 24L180 22L190 29L204 24L322 23L338 28L350 25L420 27L432 33L440 60L480 78L560 90L800 98V120H0Z'/%3E%3Cpath fill='none' d='M28 36H432M18 50H436' stroke='%23dca676' stroke-width='3'/%3E%3Cpath fill='%23a9683a' d='M66 25L80 24L68 70L58 70ZM142 24L150 24L146 66L136 66ZM246 26L262 25L248 68L238 68ZM366 28L374 28L370 62L360 62ZM416 29L432 33L440 60L414 64Z'/%3E%3Cpath fill='%23a35f34' d='M0 64Q50 54 110 70Q180 56 250 70Q330 52 420 62L500 88L640 100L800 104V120H0Z'/%3E%3Cpath fill='%2380431f' d='M0 106Q160 88 340 104T640 102T800 94V120H0Z'/%3E%3C/svg%3E") bottom / 100% 100px no-repeat,
+    linear-gradient(180deg, #fffaf3, #f5ddc0); }
+@media (max-width: 959px) { :root[data-design="tuwaiq"] .intro { padding: 14px 16px 52px; background-size: 34px 34px, 100% 60px, auto; } }
+
+/* ----- عسير ----- */
+:root[data-design="asir"] {
+  --bg: #e9eeec; --surface: #fbfdfc; --text: #17302a; --muted: #5d736c; --line: #d3dfda;
+  --accent: #24594b; --accent-2: #12342b; --accent-soft: #dcebe5; --gold: #8a6d2f; --gold-2: #d9c084; --gold-soft: #f2ecda;
+  --on-accent: #ffffff; --shadow: 0 2px 4px rgba(20, 50, 40, .05), 0 10px 24px rgba(20, 50, 40, .09);
+}
+:root[data-design="asir"] body { background: linear-gradient(180deg, #cdd9d8 0, var(--bg) 480px); }
+:root[data-design="asir"] .intro { position: relative; padding: 18px 20px 96px; border-radius: 26px; overflow: hidden;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath fill='%2393ada6' d='M0 80L90 35L170 68L260 18L350 72L450 40L540 76L650 22L730 60L800 38V120H0Z'/%3E%3Cpath fill='%23557a70' d='M0 100L110 62L210 92L330 52L430 96L560 64L660 94L800 66V120H0Z'/%3E%3Cpath fill='%2324594b' d='M0 112L130 90L260 110L400 86L520 112L680 92L800 108V120H0Z'/%3E%3C/svg%3E") bottom / 100% 100px no-repeat,
+    linear-gradient(180deg, #f4f7f6, #d5e1de); }
+:root[data-design="asir"] .intro::after { content: ""; position: absolute; inset: auto -20% 34px; height: 36px; background: rgba(255, 255, 255, .75); filter: blur(16px); animation: mist 14s ease-in-out infinite alternate; }
+@keyframes mist { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+:root[data-design="asir"] .cd-card { background: linear-gradient(135deg, #17453a, #2f6d5c); color: #fff; }
+@media (max-width: 959px) {
+  :root[data-design="asir"] .intro { padding: 14px 16px 52px; background-size: 100% 60px, auto; }
+  :root[data-design="asir"] .intro::after { bottom: 14px; }
+}
