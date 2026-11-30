@@ -520,6 +520,20 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
   .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* الاختبارات النهائية */
+.cd-card a.cd-top { color: inherit; }
+.exam-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.exam-head strong { font-size: 18px; }
+.exam-left { font-size: 14px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 2px 12px; }
+.exam-item.done { opacity: .55; }
+
+/* دليل الاستخدام */
+.help-link { font-size: 14px; font-weight: 600; background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; }
+.help-step { display: flex; gap: 12px; align-items: flex-start; }
+.help-step > div { min-width: 0; }
+.help-step p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.help-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); font-size: 19px; }
+
 /* زر إلغاء كل التظليل: بجانب زر علّم */
 .ink-fab.hl-clear { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: .88rem; padding: 10px 14px; }
 .ink-fab.hl-clear[hidden] { display: none; }
@@ -551,11 +565,10 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 :root[data-design="night"] .signature { background: radial-gradient(100% 120% at 50% 0%, rgba(255, 210, 122, .2), transparent 60%), linear-gradient(135deg, #10294a, #1b4a7e); }
 :root[data-design="night"] .intro { position: relative; padding: 18px 20px 96px; border-radius: 26px; overflow: hidden;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath fill='%23ffe3a3' d='M26 4A19 19 0 1 0 40 31A15 15 0 0 1 26 4Z'/%3E%3C/svg%3E") left 18px top 14px / 40px 40px no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' width='400' height='120'%3E%3Ccircle cx='18' cy='22' r='1.3' fill='%23eaf3ff' opacity='0.9'/%3E%3Ccircle cx='64' cy='58' r='0.9' fill='%23eaf3ff' opacity='0.6'/%3E%3Ccircle cx='102' cy='14' r='1' fill='%23eaf3ff' opacity='0.7'/%3E%3Ccircle cx='151' cy='42' r='1.5' fill='%23eaf3ff' opacity='0.9'/%3E%3Ccircle cx='196' cy='66' r='0.8' fill='%23eaf3ff' opacity='0.5'/%3E%3Ccircle cx='228' cy='12' r='1.1' fill='%23eaf3ff' opacity='0.8'/%3E%3Ccircle cx='274' cy='48' r='0.9' fill='%23eaf3ff' opacity='0.6'/%3E%3Ccircle cx='316' cy='24' r='1.4' fill='%23eaf3ff' opacity='0.9'/%3E%3Ccircle cx='352' cy='64' r='0.8' fill='%23eaf3ff' opacity='0.5'/%3E%3Ccircle cx='384' cy='36' r='1' fill='%23eaf3ff' opacity='0.7'/%3E%3C/svg%3E") top left / 400px 120px repeat-x,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath fill='%232d548a' d='M0 78L100 38L180 66L280 24L370 70L470 44L560 74L660 28L740 62L800 42V120H0Z'/%3E%3Cpath fill='%231c3c6b' d='M0 98L120 62L220 90L340 56L440 94L570 66L670 92L800 68V120H0Z'/%3E%3Cpath fill='%230e2346' d='M0 110L140 90L270 108L410 88L530 110L690 92L800 106V120H0Z'/%3E%3Cpath fill='%23ffd27a' d='M118 103h5v4h-5zM134 100h5v4h-5zM150 105h5v4h-5zM396 99h5v4h-5zM414 96h5v4h-5zM674 102h5v4h-5zM694 100h5v4h-5z'/%3E%3C/svg%3E") bottom / 100% 100px no-repeat,
     linear-gradient(180deg, #0f2243, #234c85); }
-@media (max-width: 959px) { :root[data-design="night"] .intro { padding: 14px 16px 52px; background-size: 34px 34px, 400px 120px, 100% 60px, auto; } }
+@media (max-width: 959px) { :root[data-design="night"] .intro { padding: 14px 16px 52px; background-size: 400px 120px, 100% 60px, auto; } }
 
 /* ----- طويق ----- */
 :root[data-design="tuwaiq"] {

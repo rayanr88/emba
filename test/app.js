@@ -184,24 +184,47 @@
     return out;
   }
 
-  // ---------- عدّاد الاختبارات النهائية (من content/site.json: exams_start) ----------
-  function examCountdown() {
-    const start = DATA.site && DATA.site.exams_start;
-    if (!start) return null;
-    const [y, m, d] = start.split('-').map(Number);
+  // ---------- الاختبارات النهائية (من content/site.json: exams) ----------
+  const examList = () => ((DATA.site && DATA.site.exams && DATA.site.exams.list) || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  function daysTo(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
     const now = new Date(), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const days = Math.round((new Date(y, m - 1, d) - today0) / DAY);
-    if (days < 0) return null;
-    const dateTxt = new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
-    if (days === 0) return h('div', { class: 'countdown' }, h('span', { class: 'days' }, '🎯'),
-      h('span', { class: 'lbl' }, h('b', null, 'اليوم تبدأ الاختبارات النهائية.'), ' بالتوفيق للجميع!'));
-    const big = days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+    return Math.round((new Date(y, m - 1, d) - today0) / DAY);
+  }
+  function dateText(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  const leftText = days => days === 0 ? 'اليوم' : days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+  function examCountdown() {
+    const next = examList().find(e => daysTo(e.date) >= 0);
+    if (!next) return null;
+    const c = findCourse(next.code), days = daysTo(next.date);
     return h('div', { class: 'cd-card' },
-      h('div', { class: 'cd-top' },
+      h('a', { class: 'cd-top', href: '#exams' },
         h('div', null,
-          h('div', { class: 'cd-small' }, `الاختبارات النهائية · تبدأ ${dateTxt}`),
-          h('div', { class: 'cd-big' }, big)),
+          h('div', { class: 'cd-small' }, `أقرب اختبار نهائي: ${c ? c.name : next.code}`),
+          h('div', { class: 'cd-big' }, leftText(days)),
+          h('div', { class: 'cd-small' }, dateText(next.date))),
         h('span', { class: 'cd-ico' }, icon('calendar'))));
+  }
+  function viewExams() {
+    const ex = (DATA.site && DATA.site.exams) || {};
+    render(
+      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('h1', null, 'جدول الاختبارات النهائية'),
+      h('p', { class: 'sub' }, [ex.place, ex.section ? 'الشعبة ' + ex.section : null].filter(Boolean).join(' · ')),
+      examList().map(e => {
+        const c = findCourse(e.code), days = daysTo(e.date);
+        return h('a', { class: 'card link-card exam-item' + (days < 0 ? ' done' : ''), href: '#c-' + e.code },
+          h('div', { class: 'exam-head' },
+            h('strong', null, c ? c.name : e.code),
+            h('span', { class: 'exam-left' }, days < 0 ? 'انتهى' : leftText(days))),
+          h('div', null, dateText(e.date), ' · ', ex.time),
+          h('div', { class: 'meta' }, 'الموافق ', h('bdi', { dir: 'ltr' }, e.hijri), ' هـ · ', e.code));
+      }),
+      h('p', { class: 'meta' }, 'الجدول للشعبة المذكورة. تأكد من موعدك في النظام الأكاديمي.'),
+    );
   }
 
   // ---------- أيقونات (خطوط بسيطة) ----------
@@ -280,7 +303,7 @@
           h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
           h('h1', null, 'حيث يلتقي العلم بالطموح'),
           h('p', { class: 'motto2' }, 'تعلّم بذكاء… وتميّز')),
-        h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'meta' }, level)),
+        h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('a', { href: '#help', class: 'help-link' }, 'كيف أستخدم المنصة؟')),
         // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
         false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
           h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
@@ -288,13 +311,12 @@
         ) : null,
         h('div', { class: 'course-list' }, all.filter(c => c.lectures).map(courseCard)),
         h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
-        h('div', { class: 'c2 exam2', style: '--ic:#3730a3' },
+        h('a', { class: 'c2 exam2', style: '--ic:#3730a3', href: '#exams' },
           h('span', { class: 'c2-row' },
             h('span', { class: 'c2-ico' }, icon('clock')),
             h('span', { class: 'c2-body' },
               h('strong', null, 'جدول الاختبارات النهائية'),
-              h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
-            h('span', { class: 'c2-tag soon-t' }, 'قريبًا')))),
+              h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.'))))),
       h('aside', { class: 'home-side' },
         cd || quote,
         h('div', { class: 'stats2' }, nums),
@@ -1297,6 +1319,29 @@
     }
   }
 
+  // ---------- دليل الاستخدام المختصر (حدّثه إذا تغيرت ميزات الموقع) ----------
+  const HELP = [
+    ['📚', 'اختر المقرر', 'افتح المقرر ثم المحاضرة. وفي صفحة المقرر "مراجعة سريعة" تجمع التعريفات والقوانين.'],
+    ['📘', 'المقرر', 'ملخص المحاضرة، ورقم الشريحة بجانب كل فكرة لتتحقق منها.'],
+    ['📝', 'اختبار', 'اختر 10 أسئلة أو كل الأسئلة. تظهر الإجابات وشرحها بعد إنهاء الاختبار.'],
+    ['🃏', 'البطاقات', 'اضغط البطاقة لتقلبها، ثم اختر "تذكرتها" أو "لم أتذكرها".'],
+    ['🔁', 'المراجعة', 'من أعلى الصفحة: الأسئلة التي أخطأت فيها، والبطاقات التي حان موعد مراجعتها.'],
+    ['🖍️', 'ظلّل واكتب', 'حدّد أي نص في الملخص ثم اضغط "ظلّل". وزر "علّم" يفتح القلم والماركر والممحاة، واضغط "تم" للخروج.'],
+    ['🔎', 'البحث', 'زر العدسة أعلى الصفحة يبحث في كل المقررات.'],
+    ['🎨', 'التصميم', 'غيّر الألوان من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي.'],
+    ['🔒', 'تقدمك', 'بدون تسجيل. يُحفظ تقدمك وتظليلك في متصفح جهازك فقط، ولا ينتقل لجهاز آخر.'],
+    ['💬', 'ملاحظاتك', 'وجدت خطأ أو عندك إضافة؟ استخدم "اضغط للتواصل" أسفل الصفحة.'],
+  ];
+  function viewHelp() {
+    render(
+      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('h1', null, 'كيف أستخدم المنصة؟'),
+      HELP.map(([ico, title, text]) => h('div', { class: 'card help-step' },
+        h('span', { class: 'help-ico', 'aria-hidden': 'true' }, ico),
+        h('div', null, h('strong', null, title), h('p', null, text)))),
+    );
+  }
+
   // ---------- التنقل ----------
   // العناوين بصيغة بسيطة: #c-6102 · #l-6102-u2-quiz · #review
   function route() {
@@ -1307,6 +1352,8 @@
     if ((m = hash.match(/^l-(.+)-(summary|quiz|cards|discuss)$/))) return viewLecture(m[1], m[2]);
     if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
+    if (hash === 'help') return viewHelp();
+    if (hash === 'exams') return viewExams();
     return viewHome();
   }
   window.addEventListener('hashchange', route);
@@ -1382,18 +1429,17 @@
     } catch (e) { /* الإحصائيات اختيارية */ }
   });
 
-  // ---------- التصاميم: عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
+  // ---------- التصاميم: أساسي · عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
   const DESIGNS = {
+    basic: { name: 'أساسي', mode: 'light', swatch: '#ffffff' }, // الرئيسي: ألوان الموقع الأساسية في style.css
     asir: { name: 'عسير', mode: 'light', swatch: '#24594b' },
     tuwaiq: { name: 'طويق', mode: 'light', swatch: '#8a4b2a' },
     night: { name: 'ليلي', mode: 'dark', swatch: '#132440' },
   };
   const root = document.documentElement;
   let design = null;
-  try {
-    design = localStorage.getItem('emba-design') || (localStorage.getItem('emba-theme') === 'dark' ? 'night' : null);
-  } catch (e) { /* */ }
-  if (!DESIGNS[design]) design = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'asir';
+  try { design = localStorage.getItem('emba-design'); } catch (e) { /* */ }
+  if (!DESIGNS[design]) design = 'basic'; // أول دخول: الأساسي دائمًا
 
   const themeBtn = document.getElementById('theme');
   const menu = h('div', { class: 'design-menu', hidden: true }, Object.entries(DESIGNS).map(([key, d]) =>
