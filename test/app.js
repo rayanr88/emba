@@ -261,21 +261,71 @@
     '6102': { icon: 'layers', color: '#0f6b52' },
   };
 
+  // ---------- طقس المدينة (من content/site.json: weather) عبر خدمة Open-Meteo المجانية ----------
+  // مدينة ثابتة: لا يُطلب موقع الطالب. تُحفظ القراءة نصف ساعة، وإذا تعذرت لا يظهر شيء.
+  const WX_KEY = 'emba-weather', WX_FRESH = 30 * 60 * 1000;
+  let wxLast = null, wxTried = 0, wxPending = null;
+  function getWeather() {
+    const w = DATA.site && DATA.site.weather;
+    if (!w || !window.fetch) return Promise.resolve(null);
+    const usable = v => v && v.city === w.city && Date.now() - v.t < WX_FRESH;
+    if (!wxLast) { try { wxLast = JSON.parse(localStorage.getItem(WX_KEY)); } catch (e) { /* */ } }
+    if (usable(wxLast)) return Promise.resolve(wxLast);
+    if (wxPending) return wxPending;
+    if (Date.now() - wxTried < 60 * 1000) return Promise.resolve(null);
+    wxTried = Date.now();
+    wxPending = fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code&timezone=Asia%2FRiyadh`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('weather'))))
+      .then(d => {
+        const temp = d.current.temperature_2m, code = d.current.weather_code;
+        if (typeof temp !== 'number' || typeof code !== 'number') return null;
+        wxLast = { t: Date.now(), city: w.city, temp: Math.round(temp), code };
+        try { localStorage.setItem(WX_KEY, JSON.stringify(wxLast)); } catch (e) { /* */ }
+        return wxLast;
+      })
+      .catch(() => null)
+      .then(v => { wxPending = null; return v; });
+    return wxPending;
+  }
+  // رمز الجو والوصف. ليلًا لا يظهر أي رمز فيه شمس
+  function weatherLook(code, night) {
+    if (code === 0) return [night ? '🌙' : '☀️', 'صحو'];
+    if (code === 1) return [night ? '🌙' : '🌤️', 'صحو غالبًا'];
+    if (code === 2) return [night ? '☁️' : '⛅', 'غائم جزئيًا'];
+    if (code === 3) return ['☁️', 'غائم'];
+    if (code === 45 || code === 48) return ['🌫️', 'ضباب'];
+    if (code >= 51 && code <= 57) return ['🌧️', 'رذاذ'];
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ['🌧️', 'مطر'];
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['🌨️', 'ثلج'];
+    if (code >= 95 && code <= 99) return ['⛈️', 'عاصفة رعدية'];
+    return null;
+  }
+
   // ---------- التحية والتاريخ والساعة (حسب توقيت جهاز الطالب) ----------
   // صباح الخير 5–11 · مساء الخير بقية اليوم (ومنه الواحدة ليلًا) · شمس من 5 صباحًا إلى 6 مساءً، وهلال في الليل
   function helloBar() {
     const ico = h('span', { class: 'hello-ico', 'aria-hidden': 'true' });
-    const word = h('strong'), date = h('span', { class: 'hello-date' }), clock = h('span', { class: 'hello-time' });
-    const bar = h('div', { class: 'hello' }, ico, h('span', { class: 'hello-text' }, word, date), clock);
+    const word = h('strong'), clock = h('span', { class: 'hello-time' }), date = h('span', { class: 'hello-date' });
+    const weather = h('span', { class: 'hello-weather', hidden: true });
+    const bar = h('div', { class: 'hello' }, ico,
+      h('span', { class: 'hello-text' }, h('span', { class: 'hello-line' }, word, clock), date), weather);
+    function showWeather(v, night) {
+      const look = v && Date.now() - v.t < WX_FRESH && weatherLook(v.code, night);
+      weather.hidden = !look;
+      if (look) weather.replaceChildren(
+        h('b', null, look[0] + ' ', h('bdi', { dir: 'ltr' }, v.temp + '°')),
+        h('small', null, `${v.city} · ${look[1]}`));
+    }
     function tick() {
       const now = new Date(), hour = now.getHours(), night = hour >= 18 || hour < 5;
       word.textContent = hour >= 5 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
       ico.textContent = night ? '🌙' : '🌞';
       clock.textContent = now.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', hour12: true });
-      const greg = now.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-      const hijri = now.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
-      date.replaceChildren(h('span', null, greg), h('span', null, hijri));
+      const greg = now.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+      const hijri = now.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long' });
+      date.textContent = `${greg} · ${hijri}`;
       document.documentElement.dataset.time = night ? 'night' : 'day'; // لإخفاء شمس رسمة طويق ليلًا
+      getWeather().then(v => showWeather(v || wxLast, night));
     }
     tick();
     const timer = setInterval(() => { if (!bar.isConnected) return clearInterval(timer); tick(); }, 5000);
@@ -362,6 +412,8 @@
         h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل المحاضرات.')),
         h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
         progressNote(),
+        DATA.site && DATA.site.weather ? h('p', { class: 'meta' }, 'بيانات الطقس: ',
+          h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Open-Meteo')) : null,
         DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null),
     ));
   }

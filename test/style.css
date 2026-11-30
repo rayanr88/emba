@@ -520,13 +520,18 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
   .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* التحية والتاريخ والساعة */
-.hello { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: 18px; padding: 10px 14px; box-shadow: var(--shadow); margin-bottom: 8px; }
-.hello-ico { flex: none; font-size: 32px; line-height: 1; }
-.hello-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.6; }
-.hello-text strong { font-size: 17px; }
-.hello-date { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
-.hello-time { flex: none; font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+/* التحية والتاريخ والساعة والطقس: شريط مضغوط */
+.hello { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 6px 12px; box-shadow: var(--shadow); margin-bottom: 8px; }
+.hello-ico { flex: none; font-size: 24px; line-height: 1; }
+.hello-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.55; }
+.hello-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.hello-line strong { font-size: 15px; }
+.hello-time { font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hello-date { font-size: 12px; color: var(--muted); }
+.hello-weather { flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.45; }
+.hello-weather b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.hello-weather small { font-size: 11px; color: var(--muted); }
+.hello-weather[hidden] { display: none; }
 
 /* الشعار في الشريط العلوي */
 .topbar .brand { align-items: center; gap: 8px; min-width: 0; }
