@@ -452,3 +452,13 @@ a.c2:hover { transform: translateY(-2px); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tutor-tag, :root:not([data-theme="light"]) .src.tutor-src { color: #c4b5fd; } :root:not([data-theme="light"]) .focus-tag strong { color: #fbbf24; } }
 :root[data-theme="dark"] .tutor-tag, :root[data-theme="dark"] .src.tutor-src { color: #c4b5fd; }
 :root[data-theme="dark"] .focus-tag strong { color: #fbbf24; }
+
+/* قسما المقرر: محتوى المقرر · ملخصات خارجية */
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 16px; }
+.parts a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--line); color: var(--text); text-decoration: none; box-shadow: var(--shadow); min-width: 0; }
+.parts a.on { border-color: var(--accent); background: var(--accent-soft); }
+.parts .p-ico { font-size: 1.5rem; line-height: 1; }
+.parts strong { display: block; font-size: 1rem; }
+.parts small { display: block; color: var(--muted); font-size: .8rem; }
+.ext-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; font-size: .9rem; background: color-mix(in srgb, #7c3aed 10%, transparent); border-inline-start: 4px solid #7c3aed; }
+@media (max-width: 420px) { .parts a { padding: 10px; gap: 8px; } .parts strong { font-size: .92rem; } }
