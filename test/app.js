@@ -1382,10 +1382,10 @@
     } catch (e) { /* الإحصائيات اختيارية */ }
   });
 
-  // ---------- التصاميم: عسير · قهوة · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
+  // ---------- التصاميم: عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
   const DESIGNS = {
     asir: { name: 'عسير', mode: 'light', fx: 'rain', swatch: '#24594b' },
-    cozy: { name: 'قهوة', mode: 'light', swatch: '#8a4b2a' },
+    tuwaiq: { name: 'طويق', mode: 'light', swatch: '#8a4b2a' },
     night: { name: 'ليلي', mode: 'dark', fx: 'snow', swatch: '#132440' },
   };
   const root = document.documentElement;
