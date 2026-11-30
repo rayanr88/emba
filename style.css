@@ -483,3 +483,23 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 .ink-done { margin-inline-start: 4px; padding: 9px 16px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
 .ink-hint { position: fixed; z-index: 51; left: 50%; transform: translateX(-50%); top: calc(72px + env(safe-area-inset-top, 0px)); width: max-content; max-width: calc(100vw - 32px); padding: 9px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-size: .9rem; text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .2); }
 .ink-bar[hidden], .ink-fab[hidden], .ink-hint[hidden], .hl-btn[hidden] { display: none; }
+
+/* دالة الإنتاج: المنحنيات ومراحل الإنتاج */
+.ppc-svg .c-ap { fill: none; stroke: #2563eb; stroke-width: 2.5; stroke-linejoin: round; }
+.ppc-svg .c-mp { fill: none; stroke: #dc2626; stroke-width: 2.5; stroke-linejoin: round; stroke-dasharray: 6 3; }
+.ppc-svg .dot-ap { fill: #2563eb; stroke: var(--surface); stroke-width: 2; }
+.ppc-svg .dot-mp { fill: #dc2626; stroke: var(--surface); stroke-width: 2; }
+.ppc-svg .lbl-ap { fill: #2563eb; font-size: 12px; font-weight: 700; }
+.ppc-svg .lbl-mp { fill: #dc2626; font-size: 12px; font-weight: 700; }
+.ppc-svg .stage-band.st1 { fill: var(--good-soft); }
+.ppc-svg .stage-band.st2 { fill: var(--gold-soft); }
+.ppc-svg .stage-band.st3 { fill: var(--bad-soft); }
+.prod-table td, .prod-table th { text-align: center; }
+.prod-table tr.row-on td { background: var(--accent-soft); font-weight: 700; }
+
+/* تمرين أكمل الجدول */
+.ft-in { width: 4.6em; max-width: 100%; padding: 6px 4px; border: 2px dashed var(--gold); border-radius: 8px; background: var(--gold-soft); color: var(--text); font: inherit; font-weight: 700; text-align: center; }
+.ft-in:focus { outline: none; border-style: solid; border-color: var(--accent); background: var(--surface); }
+.ft-in.ok { border: 2px solid var(--good); background: var(--good-soft); color: var(--good); }
+.ft-in.bad { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--bad); }
+.ft-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
