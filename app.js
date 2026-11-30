@@ -42,7 +42,7 @@
     return out.join('، ');
   }
   const src = (pages, tutor) => (pages && pages.length)
-    ? h('span', { class: 'src' + (tutor ? ' tutor-src' : '') }, tutor ? 'ملخص خارجي ص ' : 'شريحة ', h('bdi', null, pageText(pages))) : null;
+    ? h('span', { class: 'src' + (tutor ? ' tutor-src' : '') }, tutor ? 'ملخص إضافي ص ' : 'شريحة ', h('bdi', null, pageText(pages))) : null;
   function shuffle(a) {
     a = a.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -301,7 +301,7 @@
           h('span', { class: 'c2-body' },
             h('strong', null, c.name),
             h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`),
-            examChip(c.code)),
+            h('span', { class: 'chips' }, examChip(c.code), (c.extras || []).length ? h('span', { class: 'extra-chip' }, 'ملخصات إضافية') : null)),
           c.lectures.some(hasWidget) ? h('span', { class: 'c2-tag' }, 'رسوم تفاعلية') : null),
         h('span', { class: 'bar2' }, fill));
     };
@@ -336,7 +336,7 @@
       h('aside', { class: 'home-side' },
         cd || quote,
         h('div', { class: 'stats2' }, nums),
-        h('p', { class: 'tagline2 about2' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
+        h('p', { class: 'tagline2 about2' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع محتوى المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
         h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل المحاضرات.')),
         h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
         progressNote(),
@@ -423,7 +423,7 @@
       h('a', { href: '#c-' + c.code, class: ext ? null : 'on' }, h('span', { class: 'p-ico' }, '📘'),
         h('span', null, h('strong', null, 'محتوى المقرر'), h('small', null, 'من شرائح المحاضر'))),
       h('a', { href: '#x-' + c.code, class: ext ? 'on' : null }, h('span', { class: 'p-ico' }, '✍️'),
-        h('span', null, h('strong', null, 'ملخصات خارجية'), h('small', null, 'ملخصات مساندة للمذاكرة')))) : null;
+        h('span', null, h('strong', null, 'ملخصات إضافية'), h('small', null, 'ملخصات مساندة للمذاكرة')))) : null;
     const lectureList = list => list.map((l, i) => {
       const total = (l.questions || []).length;
       const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
@@ -472,9 +472,9 @@
     tab = TABS.some(t => t[0] === tab) ? tab : 'summary';
     const body = h('div');
     render(
-      h('a', { href: (l.tutor ? '#x-' : '#c-') + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر') + (l.tutor ? ' · ملخصات خارجية' : '')),
+      h('a', { href: (l.tutor ? '#x-' : '#c-') + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر') + (l.tutor ? ' · ملخصات إضافية' : '')),
       h('h1', null, `${unitLabel(l)} ${l.number}: ${l.title}`),
-      l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص خارجي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
+      l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص إضافي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
       l.title_en ? h('p', { class: 'sub', dir: 'ltr', style: 'text-align:right' }, l.title_en) : null,
       // محتوى الدكتور = "المقرر"، وملخص المعلم = "الملخص"
       h('nav', { class: 'tabs' }, TABS.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null },
@@ -1338,13 +1338,14 @@
   // ---------- دليل الاستخدام المختصر (حدّثه إذا تغيرت ميزات الموقع) ----------
   const HELP = [
     ['📚', 'اختر المقرر', 'افتح المقرر ثم المحاضرة. وفي صفحة المقرر "مراجعة سريعة" تجمع التعريفات والقوانين.'],
-    ['📘', 'المقرر', 'ملخص المحاضرة، ورقم الشريحة بجانب كل فكرة لتتحقق منها.'],
+    ['📘', 'المقرر', 'محتوى المحاضرة من شرائح المحاضر، ورقم الشريحة بجانب كل فكرة لتتحقق منها.'],
+    ['✍️', 'ملخصات إضافية', 'متوفرة للاقتصاد الإداري والأساليب الكمية فقط، في قسم منفصل داخل صفحة المقرر. المرجع الأساسي يبقى شرائح المحاضر.'],
     ['📝', 'اختبار', 'اختر 10 أسئلة أو كل الأسئلة. تظهر الإجابات وشرحها بعد إنهاء الاختبار.'],
     ['🃏', 'البطاقات', 'اضغط البطاقة لتقلبها، ثم اختر "تذكرتها" أو "لم أتذكرها".'],
     ['🔁', 'المراجعة', 'من أعلى الصفحة: الأسئلة التي أخطأت فيها، والبطاقات التي حان موعد مراجعتها.'],
-    ['🖍️', 'ظلّل واكتب', 'حدّد أي نص في الملخص ثم اضغط "ظلّل". وزر "علّم" يفتح القلم والماركر والممحاة، واضغط "تم" للخروج.'],
+    ['🖍️', 'ظلّل واكتب', 'حدّد أي نص في المحتوى ثم اضغط "ظلّل". وزر "علّم" يفتح القلم والماركر والممحاة، واضغط "تم" للخروج.'],
     ['🔎', 'البحث', 'زر العدسة أعلى الصفحة يبحث في كل المقررات.'],
-    ['🎨', 'التصميم', 'غيّر الألوان من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي.'],
+    ['🎨', 'التصميم', 'غيّر الألوان من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي، خزامى، ورد.'],
     ['🔒', 'تقدمك', 'بدون تسجيل. يُحفظ تقدمك وتظليلك في متصفح جهازك فقط، ولا ينتقل لجهاز آخر.'],
     ['💬', 'ملاحظاتك', 'وجدت خطأ أو عندك إضافة؟ استخدم "اضغط للتواصل" أسفل الصفحة.'],
   ];
@@ -1425,7 +1426,7 @@
           if (location.hash === `#l-${e.l.id}-summary`) { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); }
         } },
         h('strong', null, e.heading),
-        h('span', { class: 'meta' }, `${c ? c.name : ''} · ${unitLabel(e.l)} ${e.l.number}` + (e.l.tutor ? ' · ملخص خارجي' : '')),
+        h('span', { class: 'meta' }, `${c ? c.name : ''} · ${unitLabel(e.l)} ${e.l.number}` + (e.l.tutor ? ' · ملخص إضافي' : '')),
         h('span', { class: 'sr-snip' }, snippet(e.body, first)));
     }));
   });
@@ -1445,12 +1446,14 @@
     } catch (e) { /* الإحصائيات اختيارية */ }
   });
 
-  // ---------- التصاميم: أساسي · عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
+  // ---------- التصاميم: أساسي · عسير · طويق · ليلي · خزامى · ورد (يختار الطالب، ويُحفظ في متصفحه) ----------
   const DESIGNS = {
     basic: { name: 'أساسي', mode: 'light', swatch: '#ffffff' }, // الرئيسي: ألوان الموقع الأساسية في style.css
     asir: { name: 'عسير', mode: 'light', swatch: '#24594b' },
     tuwaiq: { name: 'طويق', mode: 'light', swatch: '#8a4b2a' },
     night: { name: 'ليلي', mode: 'dark', swatch: '#132440' },
+    khuzama: { name: 'خزامى', mode: 'light', swatch: '#6b4ea0' },
+    ward: { name: 'ورد', mode: 'light', swatch: '#d9648a' },
   };
   const root = document.documentElement;
   let design = null;
