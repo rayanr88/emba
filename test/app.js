@@ -128,6 +128,7 @@
   const NOUNS = {
     'محاضرة': ['محاضرة واحدة', 'محاضرتان', 'محاضرات', 'محاضرة'],
     'وحدة': ['وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة'],
+    'فصل': ['فصل واحد', 'فصلان', 'فصول', 'فصلًا'],
     'سؤال': ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'],
     'بطاقة': ['بطاقة واحدة', 'بطاقتان', 'بطاقات', 'بطاقة'],
     'تعريف': ['تعريف واحد', 'تعريفان', 'تعريفات', 'تعريفًا'],
@@ -267,39 +268,42 @@
           h('span', { class: 'c2-ico' }, icon(look.icon)),
           h('span', { class: 'c2-body' },
             h('strong', null, c.name),
-            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : 'وحدة')} · ${count(qs, 'سؤال')}`)),
+            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`)),
           c.lectures.some(hasWidget) ? h('span', { class: 'c2-tag' }, 'رسوم تفاعلية') : null),
         h('span', { class: 'bar2' }, fill));
     };
     const all = DATA.courses.concat((DATA.site && DATA.site.upcoming) || []).sort((a, b) => (a.order || 99) - (b.order || 99));
-    render(
-      h('section', { class: 'intro' },
-        h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
-        h('h1', null, 'حيث يلتقي العلم بالطموح'),
-        h('p', { class: 'tagline2' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
-        h('p', { class: 'motto2' }, 'تعلّم بذكاء… وتميّز')),
-      cd || quote,
-      h('div', { class: 'stats2' }, nums),
-      h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل المحاضرات.')),
-      h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
-      h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'meta' }, level)),
-      // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
-      false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
-        h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
-        h('div', null, [wrong ? `${count(wrong, 'سؤال')} أخطأت فيها سابقًا` : null, due ? `${count(due, 'بطاقة')} حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
-      ) : null,
-      all.filter(c => c.lectures).map(courseCard),
-      h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
-      h('div', { class: 'c2 exam2', style: '--ic:#3730a3' },
-        h('span', { class: 'c2-row' },
-          h('span', { class: 'c2-ico' }, icon('clock')),
-          h('span', { class: 'c2-body' },
-            h('strong', null, 'جدول الاختبارات النهائية'),
-            h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
-          h('span', { class: 'c2-tag soon-t' }, 'قريبًا'))),
-      progressNote(),
-      DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null,
-    );
+    // المقررات أولًا لتظهر من أول دخول؛ العدّاد والإحصائيات في عمود جانبي (وتحت المقررات في الجوال)
+    render(h('div', { class: 'home' },
+      h('div', { class: 'home-main' },
+        h('section', { class: 'intro' },
+          h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
+          h('h1', null, 'حيث يلتقي العلم بالطموح'),
+          h('p', { class: 'motto2' }, 'تعلّم بذكاء… وتميّز')),
+        h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'meta' }, level)),
+        // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
+        false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
+          h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
+          h('div', null, [wrong ? `${count(wrong, 'سؤال')} أخطأت فيها سابقًا` : null, due ? `${count(due, 'بطاقة')} حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
+        ) : null,
+        h('div', { class: 'course-list' }, all.filter(c => c.lectures).map(courseCard)),
+        h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
+        h('div', { class: 'c2 exam2', style: '--ic:#3730a3' },
+          h('span', { class: 'c2-row' },
+            h('span', { class: 'c2-ico' }, icon('clock')),
+            h('span', { class: 'c2-body' },
+              h('strong', null, 'جدول الاختبارات النهائية'),
+              h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
+            h('span', { class: 'c2-tag soon-t' }, 'قريبًا')))),
+      h('aside', { class: 'home-side' },
+        cd || quote,
+        h('div', { class: 'stats2' }, nums),
+        h('p', { class: 'tagline2 about2' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
+        h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل المحاضرات.')),
+        h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
+        progressNote(),
+        DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null),
+    ));
   }
 
   // سطر الخصوصية وزر مسح التقدم (تأكيد بضغطة ثانية)
@@ -358,7 +362,7 @@
     render(
       h('a', { href: '#c-' + c.code, class: 'back' }, '→ ' + c.name),
       h('h1', null, 'مراجعة سريعة'),
-      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في المقرر.`),
+      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : c.unit_label === 'الفصل' ? 'فصول' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في المقرر.`),
       h('nav', { class: 'tabs' }, KINDS.map(([k, label]) => {
         const n = k === 'all' ? items.length : items.filter(i => i.kind === k).length;
         return h('a', { href: `#r-${c.code}-${k}`, class: k === kind ? 'on' : null }, `${label} (${n})`);
@@ -1378,15 +1382,88 @@
     } catch (e) { /* الإحصائيات اختيارية */ }
   });
 
-  // ---------- الوضع الليلي والنهاري ----------
+  // ---------- التصاميم: عسير · قهوة · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
+  const DESIGNS = {
+    asir: { name: 'عسير', mode: 'light', fx: 'rain', swatch: '#24594b' },
+    cozy: { name: 'قهوة', mode: 'light', swatch: '#8a4b2a' },
+    night: { name: 'ليلي', mode: 'dark', fx: 'snow', swatch: '#132440' },
+  };
   const root = document.documentElement;
-  try { const t = localStorage.getItem('emba-theme'); if (t) root.dataset.theme = t; } catch (e) { /* */ }
-  document.getElementById('theme').addEventListener('click', () => {
-    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try { localStorage.setItem('emba-theme', root.dataset.theme); } catch (e) { /* */ }
+  let design = null;
+  try {
+    design = localStorage.getItem('emba-design') || (localStorage.getItem('emba-theme') === 'dark' ? 'night' : null);
+  } catch (e) { /* */ }
+  if (!DESIGNS[design]) design = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'asir';
+
+  const themeBtn = document.getElementById('theme');
+  const menu = h('div', { class: 'design-menu', hidden: true }, Object.entries(DESIGNS).map(([key, d]) =>
+    h('button', { type: 'button', 'data-d': key, onclick: () => {
+      design = key; menu.hidden = true; applyDesign();
+      try { localStorage.setItem('emba-design', key); } catch (e) { /* */ }
+    } }, h('i', { style: 'background:' + d.swatch }), d.name)));
+  themeBtn.parentNode.append(menu);
+  themeBtn.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; });
+  document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.hidden = true; });
+
+  function applyDesign() {
+    root.dataset.design = design;
+    root.dataset.theme = DESIGNS[design].mode;
+    menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.d === design));
     if (inkCtx) inkCtx.redraw(); // لون القلم الأسود يتبع الوضع الليلي
+    syncFx();
+  }
+
+  // مؤثرات خفيفة (ثلج أو مطر) في الصفحة الرئيسية فقط، مع زر إيقاف. لا تعمل لمن طلب تقليل الحركة.
+  const fxCanvas = h('canvas', { id: 'fx', 'aria-hidden': 'true', hidden: true });
+  const fxBtn = h('button', { type: 'button', class: 'fx-btn', hidden: true });
+  document.body.append(fxCanvas, fxBtn);
+  let fxOn = true, fxFrame = 0, drops = [];
+  try { fxOn = localStorage.getItem('emba-fx') !== 'off'; } catch (e) { /* */ }
+  function sizeFx() {
+    const r = window.devicePixelRatio || 1;
+    fxCanvas.width = innerWidth * r; fxCanvas.height = innerHeight * r;
+    fxCanvas.getContext('2d').setTransform(r, 0, 0, r, 0, 0);
+    drops = Array.from({ length: Math.round(Math.min(90, innerWidth / 14)) }, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: 1 + Math.random() * 2.4, v: .35 + Math.random() * .8, p: Math.random() * 6.28,
+    }));
+  }
+  function drawFx() {
+    const ctx = fxCanvas.getContext('2d'), rain = DESIGNS[design].fx === 'rain';
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = 'rgba(235,246,255,.8)'; ctx.strokeStyle = 'rgba(70,110,110,.28)'; ctx.lineWidth = 1;
+    drops.forEach(d => {
+      ctx.beginPath();
+      if (rain) {
+        d.y += d.v * 6; d.x -= d.v;
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 2, d.y + 11); ctx.stroke();
+      } else {
+        d.y += d.v; d.p += .012; d.x += Math.sin(d.p) * .4;
+        ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill();
+      }
+      if (d.y > innerHeight + 12) { d.y = -12; d.x = Math.random() * innerWidth; }
+      if (d.x < -12) d.x = innerWidth;
+    });
+    fxFrame = requestAnimationFrame(drawFx);
+  }
+  function syncFx() {
+    cancelAnimationFrame(fxFrame);
+    const kind = DESIGNS[design].fx;
+    const show = !!kind && !calm && !!app.querySelector('.home');
+    fxBtn.hidden = !show;
+    fxCanvas.hidden = !(show && fxOn);
+    if (!show) return;
+    const text = fxOn ? 'إيقاف الحركة' : 'تشغيل الحركة';
+    fxBtn.textContent = fxOn ? (kind === 'rain' ? '🌧️' : '❄️') : '▶️';
+    fxBtn.title = text; fxBtn.setAttribute('aria-label', text);
+    if (fxOn) { sizeFx(); drawFx(); }
+  }
+  fxBtn.addEventListener('click', () => {
+    fxOn = !fxOn; syncFx();
+    try { localStorage.setItem('emba-fx', fxOn ? 'on' : 'off'); } catch (e) { /* */ }
   });
+  window.addEventListener('resize', () => { if (!fxCanvas.hidden) sizeFx(); });
+  window.addEventListener('hashchange', syncFx);
 
   // ---------- التواصل (من content/site.json) ----------
   const site = DATA.site || {};
@@ -1395,15 +1472,16 @@
   if (site.whatsapp) {
     const digits = String(site.whatsapp).replace(/\D/g, '');
     const wa = 'https://wa.me/' + digits;
-    if (contact) contact.append('للتواصل مع معدّ المنصة عبر واتساب: ',
-      h('a', { href: wa, target: '_blank', rel: 'noopener' }, h('bdi', { dir: 'ltr', class: 'phone' }, site.whatsapp)));
+    // الرقم لا يُكتب في الصفحة (قرار ريان)، يبقى داخل الرابط فقط
+    if (contact) contact.append(h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'contact-link' }, 'اضغط للتواصل'));
     const sig = document.querySelector('.signature');
     if (sig) {
-      const link = h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'signature', 'aria-label': 'تواصل مع ريان عبر واتساب' });
-      link.append(...sig.childNodes, h('div', { class: 'wa-hint' }, 'اضغط للتواصل عبر واتساب'));
+      const link = h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'signature', 'aria-label': 'تواصل مع ريان' });
+      link.append(...sig.childNodes, h('div', { class: 'wa-hint' }, 'اضغط للتواصل'));
       sig.replaceWith(link);
     }
   }
 
   route();
+  applyDesign();
 })();

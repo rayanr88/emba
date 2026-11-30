@@ -504,6 +504,85 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 .ft-in.bad { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--bad); }
 .ft-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
 
+/* الصفحة الرئيسية: المقررات أولًا، والعدّاد والإحصائيات في عمود جانبي على الشاشات العريضة */
+.course-list { display: grid; gap: 10px; margin-top: 10px; }
+.course-list .c2 { margin: 0; justify-content: space-between; }
+.home-side { margin-top: 22px; }
+.about2 { margin-top: 14px; padding: 0 2px; }
+.home-side > p.meta { font-size: 14px; color: var(--muted); }
+.contact-link { display: inline-block; font-weight: 700; text-decoration: underline; }
+@media (min-width: 640px) { .course-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) {
+  main:has(> .home), main:has(> .home) ~ .foot { max-width: 1120px; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+  .home-side { margin-top: 10px; }
+  .home-side .cd-card, .home-side .quote-solo { margin-top: 0; }
+  .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* زر إلغاء كل التظليل: بجانب زر علّم */
 .ink-fab.hl-clear { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: .88rem; padding: 10px 14px; }
 .ink-fab.hl-clear[hidden] { display: none; }
+
+/* =====================================================================
+   التصاميم الثلاثة: عسير · قهوة · ليلي (data-design على عنصر الصفحة)
+   ===================================================================== */
+#theme { font-size: 17px; line-height: 1; }
+.topbar nav { position: relative; }
+.design-menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 20; display: flex; flex-direction: column; gap: 4px; min-width: 150px; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, .22); }
+.design-menu[hidden] { display: none; }
+.design-menu button { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: start; }
+.design-menu button.on { background: var(--accent-soft); font-weight: 700; }
+.design-menu i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+.fx-btn { position: fixed; z-index: 55; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+#fx[hidden], .fx-btn[hidden] { display: none; }
+
+/* ----- ليلي ----- */
+:root[data-design="night"] {
+  --bg: #0b1526; --surface: #132440; --text: #eaf3ff; --muted: #9db3d1; --line: #243a5c;
+  --accent: #7cc4ff; --accent-2: #0b1526; --accent-soft: #17345a; --gold: #ffd27a; --gold-2: #ffdf9e; --gold-soft: #33301f;
+  --good: #7fd89a; --good-soft: #14352a; --bad: #ff8f8f; --bad-soft: #3d2030; --on-accent: #06182c;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .35);
+  --c0: #66d9c0; --c0s: #123a3c; --c1: #f2c56b; --c1s: #342d1d; --c2: #c0a6ff; --c2s: #2a2650;
+  --c3: #82c8ff; --c3s: #153354; --c4: #ffa58a; --c4s: #3b2631;
+}
+:root[data-design="night"] body { background: radial-gradient(120% 70% at 80% 0%, #1d3a66 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+:root[data-design="night"] .c2:not(.soon2), :root[data-design="night"] .stats2 .stat, :root[data-design="night"] .info2:not(.muted) { border: 1px solid rgba(160, 200, 255, .14); }
+:root[data-design="night"] .cd-card { background: linear-gradient(135deg, #1b4a7e, #2a6aa8 60%, #4c8fc7); color: #fff; }
+:root[data-design="night"] .c2-ico, :root[data-design="night"] .c2-tag:not(.soon-t) { color: color-mix(in srgb, var(--ic) 40%, #fff); background: color-mix(in srgb, var(--ic) 45%, transparent); }
+:root[data-design="night"] .signature { background: radial-gradient(100% 120% at 50% 0%, rgba(255, 210, 122, .2), transparent 60%), linear-gradient(135deg, #10294a, #1b4a7e); }
+
+/* ----- قهوة ----- */
+:root[data-design="cozy"] {
+  --bg: #f4ebe0; --surface: #fffaf3; --text: #3a2618; --muted: #85705f; --line: #e6d5c2;
+  --accent: #8a4b2a; --accent-2: #4a2614; --accent-soft: #f3e0d0; --gold: #b9701f; --gold-2: #eab870; --gold-soft: #fbecd6;
+  --on-accent: #fff8ef; --shadow: 0 2px 4px rgba(90, 50, 20, .06), 0 10px 24px rgba(90, 50, 20, .09);
+  --c0: #7a4a2b; --c0s: #f3e3d4;
+}
+:root[data-design="cozy"] body { background: radial-gradient(90% 50% at 100% 0%, #f8dcb8, transparent 70%), var(--bg); }
+:root[data-design="cozy"] .cd-card { background: radial-gradient(90% 120% at 0% 100%, rgba(255, 170, 80, .45), transparent 60%), linear-gradient(135deg, #5a2f1a, #8a4b2a); color: #fff8ef; }
+:root[data-design="cozy"] .cd-ico { font-size: 28px; }
+:root[data-design="cozy"] .cd-ico .ic { display: none; }
+:root[data-design="cozy"] .cd-ico::after { content: "☕"; }
+:root[data-design="cozy"] .c2:not(.soon2) { border: 1px solid var(--line); }
+:root[data-design="cozy"] .signature { background: radial-gradient(100% 120% at 50% 0%, rgba(234, 184, 112, .28), transparent 60%), linear-gradient(135deg, #4a2614, #7a4126); }
+
+/* ----- عسير ----- */
+:root[data-design="asir"] {
+  --bg: #e9eeec; --surface: #fbfdfc; --text: #17302a; --muted: #5d736c; --line: #d3dfda;
+  --accent: #24594b; --accent-2: #12342b; --accent-soft: #dcebe5; --gold: #8a6d2f; --gold-2: #d9c084; --gold-soft: #f2ecda;
+  --on-accent: #ffffff; --shadow: 0 2px 4px rgba(20, 50, 40, .05), 0 10px 24px rgba(20, 50, 40, .09);
+}
+:root[data-design="asir"] body { background: linear-gradient(180deg, #cdd9d8 0, var(--bg) 480px); }
+:root[data-design="asir"] .intro { position: relative; padding: 18px 20px 96px; border-radius: 26px; overflow: hidden;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath fill='%2393ada6' d='M0 80L90 35L170 68L260 18L350 72L450 40L540 76L650 22L730 60L800 38V120H0Z'/%3E%3Cpath fill='%23557a70' d='M0 100L110 62L210 92L330 52L430 96L560 64L660 94L800 66V120H0Z'/%3E%3Cpath fill='%2324594b' d='M0 112L130 90L260 110L400 86L520 112L680 92L800 108V120H0Z'/%3E%3C/svg%3E") bottom / 100% 100px no-repeat,
+    linear-gradient(180deg, #f4f7f6, #d5e1de); }
+:root[data-design="asir"] .intro::after { content: ""; position: absolute; inset: auto -20% 34px; height: 36px; background: rgba(255, 255, 255, .75); filter: blur(16px); animation: mist 14s ease-in-out infinite alternate; }
+@keyframes mist { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+:root[data-design="asir"] .cd-card { background: linear-gradient(135deg, #17453a, #2f6d5c); color: #fff; }
+@media (max-width: 959px) {
+  :root[data-design="asir"] .intro { padding: 14px 16px 52px; background-size: 100% 60px, auto; }
+  :root[data-design="asir"] .intro::after { bottom: 14px; }
+}
