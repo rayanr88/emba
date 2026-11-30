@@ -437,3 +437,9 @@ a.c2:hover { transform: translateY(-2px); }
 .eq { font-size: 22px; font-weight: 700; text-align: center; color: var(--accent); margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
 .eq-steps { background: var(--surface); border-radius: 12px; padding: 10px 12px; margin: 6px 0; font-size: 14px; line-height: 2; font-variant-numeric: tabular-nums; overflow-x: auto; }
 .eq-steps b { color: var(--accent); font-size: 16px; }
+
+/* حاسبة المرونة */
+.chip-on { background: var(--accent); color: var(--on-accent); }
+.num-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.num-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.num-in { font: inherit; font-size: 17px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); width: 100%; min-width: 0; text-align: left; }

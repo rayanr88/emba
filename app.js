@@ -447,6 +447,7 @@
       }
       if (s.widget && s.widget.type === 'ppc') sec.append(ppcWidget(s.widget));
       if (s.widget && s.widget.type === 'demand') sec.append(demandWidget(s.widget));
+      if (s.widget && s.widget.type === 'elasticity') sec.append(elasticityWidget(s.widget));
       if (s.note) sec.append(h('div', { class: 'note' }, s.note));
       box.append(sec);
     });
@@ -641,6 +642,66 @@
       h('div', { class: 'meta' }, 'خطوات حساب مرونة الطلب السعرية بين النقطتين (بطريقة المحاضرة):'),
       steps,
       verdict);
+  }
+
+  // ---------- حاسبة المرونات الثلاث (بطريقة المحاضرة) ----------
+  function elasticityWidget(cfg) {
+    const TYPES = {
+      price: { name: 'مرونة الطلب السعرية', q: 'الكمية المطلوبة Q', x: 'السعر P', sym: 'Ed', xs: 'P' },
+      income: { name: 'مرونة الطلب الدخلية', q: 'الكمية المطلوبة Q', x: 'الدخل I', sym: 'Edi', xs: 'I' },
+      cross: { name: 'مرونة الطلب التقاطعية', q: 'الكمية المطلوبة من (X) Qx', x: 'سعر السلعة (Y) Py', sym: 'Ed(x,y)', xs: 'Py' },
+    };
+    let type = cfg.kind || 'price';
+    const fmt = (x, d = 3) => (Math.round(x * 10 ** d) / 10 ** d).toString();
+    const num = (v, label) => h('input', { type: 'number', step: 'any', value: v, dir: 'ltr', inputmode: 'decimal', 'aria-label': label, class: 'num-in' });
+    const v = cfg.values || {};
+    const q0 = num(v.q0 ?? 8, 'Q0'), q1 = num(v.q1 ?? 6, 'Q1'), x0 = num(v.x0 ?? 1, 'X0'), x1 = num(v.x1 ?? 2, 'X1');
+    const qL0 = h('span'), qL1 = h('span'), xL0 = h('span'), xL1 = h('span');
+    const steps = h('div', { class: 'eq-steps' }), verdict = h('div', { class: 'verdict' });
+    const tabs = h('div', { class: 'row snaps' });
+    function drawTabs() {
+      tabs.replaceChildren(...Object.entries(TYPES).map(([k, t]) =>
+        h('button', { type: 'button', class: 'chip' + (k === type ? ' chip-on' : ''), onclick: () => { type = k; drawTabs(); update(); } }, t.name)));
+    }
+    function update() {
+      const t = TYPES[type];
+      qL0.textContent = t.q + ' قبل (Q0)'; qL1.textContent = t.q + ' بعد (Q1)';
+      xL0.textContent = t.x + ' قبل (' + t.xs + '0)'; xL1.textContent = t.x + ' بعد (' + t.xs + '1)';
+      const a = +q0.value, b = +q1.value, c = +x0.value, d = +x1.value;
+      if (!a || !c || c === d || [a, b, c, d].some(n => Number.isNaN(n))) {
+        steps.replaceChildren(h('span', null, 'أدخل قيمًا صحيحة: القيمة الأولى لا تساوي صفرًا، والقيمتان الثانيتان مختلفتان.'));
+        verdict.className = 'verdict'; verdict.textContent = ''; return;
+      }
+      const dq = (a - b) / a, dx = (c - d) / c, e = dq / dx;
+      steps.replaceChildren(
+        h('div', null, h('bdi', { dir: 'ltr' }, `${t.sym} = ((Q0 − Q1) / Q0) ÷ ((${t.xs}0 − ${t.xs}1) / ${t.xs}0)`)),
+        h('div', null, h('bdi', { dir: 'ltr' }, `${t.sym} = (${fmt(a - b)} / ${a}) ÷ (${fmt(c - d)} / ${c}) = ${fmt(dq)} ÷ ${fmt(dx)} = `), h('b', null, h('bdi', { dir: 'ltr' }, fmt(e, 2)))));
+      const abs = Math.abs(e);
+      let cls = 'in', text = '';
+      if (type === 'price') {
+        if (Math.abs(abs - 1) < 0.005) text = 'طلب متكافئ المرونة (أحادي): |Ed| = 1.';
+        else if (abs > 1) { cls = 'on'; text = `طلب مرن: |Ed| = ${fmt(abs, 2)} > 1.`; }
+        else { cls = 'out'; text = `طلب غير مرن: |Ed| = ${fmt(abs, 2)} < 1.`; }
+      } else if (type === 'income') {
+        if (e > 0) { cls = 'on'; text = `مرونة دخلية موجبة (${fmt(e, 2)}): الكمية المطلوبة تزيد مع زيادة الدخل (علاقة طردية؛ سلعة عادية).`; }
+        else if (e < 0) { cls = 'out'; text = `مرونة دخلية سالبة (${fmt(e, 2)}): الكمية المطلوبة تقل مع زيادة الدخل (علاقة عكسية؛ سلعة دنيا).`; }
+        else text = 'المرونة الدخلية صفر: الكمية لا تتأثر بالدخل.';
+      } else {
+        if (e > 0) { cls = 'on'; text = `إشارة المرونة موجبة (${fmt(e, 2)}): السلعتان بديلتان.`; }
+        else if (e < 0) { cls = 'out'; text = `إشارة المرونة سالبة (${fmt(e, 2)}): السلعتان مكملتان.`; }
+        else text = 'المرونة صفر: لا علاقة بين السلعتين.';
+      }
+      verdict.className = 'verdict ' + cls; verdict.textContent = text;
+    }
+    [q0, q1, x0, x1].forEach(i => i.addEventListener('input', update));
+    drawTabs(); update();
+    const field = (lab, inp) => h('label', { class: 'num-field' }, lab, inp);
+    return h('div', { class: 'ppc' },
+      h('div', { class: 'ppc-head' }, '🧮 حاسبة المرونة (بطريقة المحاضرة)'),
+      tabs,
+      h('div', { class: 'num-grid' }, field(qL0, q0), field(qL1, q1), field(xL0, x0), field(xL1, x1)),
+      steps, verdict,
+      h('div', { class: 'meta' }, 'جرّب أرقام أمثلة المحاضرة وتحقق من النتائج.'));
   }
 
   function discuss(box, l) {
