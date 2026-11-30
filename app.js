@@ -187,11 +187,39 @@
     const dateTxt = new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
     if (days === 0) return h('div', { class: 'countdown' }, h('span', { class: 'days' }, '🎯'),
       h('span', { class: 'lbl' }, h('b', null, 'اليوم تبدأ الاختبارات النهائية.'), ' بالتوفيق للجميع!'));
-    const noun = days === 1 ? 'يوم واحد' : days === 2 ? 'يومان' : (days <= 10 ? 'أيام' : 'يومًا');
-    return h('div', { class: 'countdown' }, h('span', null, '⏳'),
-      days > 2 ? h('span', { class: 'days' }, days) : null,
-      h('span', { class: 'lbl' }, h('b', null, days > 10 ? 'يومًا باقيًا' : days > 2 ? 'أيام باقية' : `باقي ${noun}`), ` على الاختبارات النهائية (تبدأ ${dateTxt})`));
+    const big = days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+    return h('div', { class: 'cd-card' },
+      h('div', { class: 'cd-top' },
+        h('div', null,
+          h('div', { class: 'cd-small' }, `الاختبارات النهائية · تبدأ ${dateTxt}`),
+          h('div', { class: 'cd-big' }, big)),
+        h('span', { class: 'cd-ico' }, icon('calendar'))));
   }
+
+  // ---------- أيقونات (خطوط بسيطة) ----------
+  const ICONS = {
+    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    chart: '<path d="M4 19V5M4 19h16M7 15l4-5 3 3 5-7"/>',
+    layers: '<path d="M12 3l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+    megaphone: '<path d="M4 10v4h3l7 4V6L7 10H4zM17.5 9a4 4 0 010 6"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    spark: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
+    tools: '<path d="M14 6l4 4M4 20l7-7M13 4l7 7-3 3-7-7 3-3zM6 14l4 4-2 2-4-4 2-2z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  };
+  function icon(name) {
+    const span = document.createElement('span');
+    span.className = 'ic';
+    span.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+    return span;
+  }
+  const COURSE_LOOK = {
+    '6501': { icon: 'chart', color: '#b45309' },
+    '6401': { icon: 'calc', color: '#1d4ed8' },
+    '6101': { icon: 'megaphone', color: '#7c3aed' },
+    '6102': { icon: 'layers', color: '#0f6b52' },
+  };
 
   // ---------- الصفحة الرئيسية ----------
   function viewHome() {
@@ -214,37 +242,54 @@
         setTimeout(() => { qi = (qi + 1) % QUOTES.length; quote.textContent = QUOTES[qi]; quote.style.opacity = 1; }, 500);
       }, 7000);
     }
+    const level = (DATA.site && DATA.site.level) || 'المستوى الأول';
+    const cd = examCountdown();
+    if (cd) cd.append(quote); else quote.classList.add('quote-solo');
+    const courseCard = c => {
+      const look = COURSE_LOOK[c.code] || { icon: 'layers', color: '#0f6b52' };
+      const style = `--ic:${look.color}`;
+      if (!c.lectures) return h('div', { class: 'c2 soon2', style },
+        h('span', { class: 'c2-ico' }, icon(look.icon)),
+        h('span', { class: 'c2-body' }, h('strong', null, c.name), h('span', { class: 'meta' }, 'قريبًا')));
+      const qs = c.lectures.reduce((s, l) => s + (l.questions || []).length, 0);
+      const done = c.lectures.reduce((s, l) => s + (l.questions || []).filter(q => P.q[qKey(l, q)]).length, 0);
+      const fill = h('i');
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (qs ? done / qs * 100 : 0) + '%'; }));
+      return h('a', { class: 'c2', style, href: '#c-' + c.code },
+        h('span', { class: 'c2-row' },
+          h('span', { class: 'c2-ico' }, icon(look.icon)),
+          h('span', { class: 'c2-body' },
+            h('strong', null, c.name),
+            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : 'وحدة')} · ${count(qs, 'سؤال')}`)),
+          c.lectures.some(hasWidget) ? h('span', { class: 'c2-tag' }, 'رسوم تفاعلية') : null),
+        h('span', { class: 'bar2' }, fill));
+    };
+    const all = DATA.courses.concat((DATA.site && DATA.site.upcoming) || []).sort((a, b) => (a.order || 99) - (b.order || 99));
     render(
-      h('section', { class: 'hero' },
-        h('div', { class: 'badge' }, '✦ مبادرة لطلاب ' + ((DATA.site && DATA.site.level) || 'المستوى الأول')),
+      h('section', { class: 'intro' },
+        h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
         h('h1', null, 'تعلّم بذكاء… وتميّز'),
-        h('p', { class: 'tagline' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
-        h('p', { class: 'motto' }, 'طريقك نحو التميز الأكاديمي.'),
-        quote,
-        examCountdown(),
-        h('div', { class: 'stats' }, nums),
-        h('div', { class: 'feature' }, '📈 رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل الملخصات.'),
-        h('div', { class: 'wip' }, '🚧 جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.'),
-      ),
+        h('p', { class: 'tagline2' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع ملخصات المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
+        h('p', { class: 'motto2' }, 'طريقك نحو التميز الأكاديمي.')),
+      cd || quote,
+      h('div', { class: 'stats2' }, nums),
+      h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل الملخصات.')),
+      h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
+      h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'meta' }, level)),
       // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
       false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
         h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
         h('div', null, [wrong ? `${count(wrong, 'سؤال')} أخطأت فيها سابقًا` : null, due ? `${count(due, 'بطاقة')} حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
       ) : null,
-      DATA.courses.concat((DATA.site && DATA.site.upcoming) || [])
-        .sort((a, b) => (a.order || 99) - (b.order || 99))
-        .map(c => c.lectures
-          ? h('a', { class: 'card link-card course-card', href: '#c-' + c.code },
-              h('strong', null, c.name),
-              h('div', { class: 'meta' }, `${c.code} · ${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : 'وحدة')} · ${count(c.lectures.reduce((s, l) => s + (l.questions || []).length, 0), 'سؤال')}` + (c.lectures.some(hasWidget) ? ' · 📈 رسوم تفاعلية' : '')))
-          : h('div', { class: 'card course-card soon' },
-              h('span', { class: 'soon-tag' }, 'قريبًا'),
-              h('strong', null, c.name),
-              h('div', { class: 'meta' }, c.code))),
-      h('div', { class: 'card soon exams' },
-        h('span', { class: 'soon-tag' }, 'قريبًا'),
-        h('strong', null, '📅 جدول الاختبارات النهائية'),
-        h('div', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
+      all.filter(c => c.lectures).map(courseCard),
+      h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
+      h('div', { class: 'c2 exam2', style: '--ic:#3730a3' },
+        h('span', { class: 'c2-row' },
+          h('span', { class: 'c2-ico' }, icon('clock')),
+          h('span', { class: 'c2-body' },
+            h('strong', null, 'جدول الاختبارات النهائية'),
+            h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.')),
+          h('span', { class: 'c2-tag soon-t' }, 'قريبًا'))),
       DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null,
     );
   }
@@ -300,7 +345,7 @@
         h('ul', null, l.objectives.map(o => h('li', null, o)))));
     }
     (l.summary || []).forEach((s, si) => {
-      const sec = h('section', { class: `section k${si % 5}` + (s.external ? ' external' : '') },
+      const sec = h('section', { id: 'sec-' + si, class: `section k${si % 5}` + (s.external ? ' external' : '') },
         h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages)),
         s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null);
       if (s.points) {
@@ -627,6 +672,69 @@
     return viewHome();
   }
   window.addEventListener('hashchange', route);
+
+  // ---------- البحث ----------
+  const norm = t => String(t).replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  const STOP = new Set(['ما', 'هي', 'هو', 'في', 'من', 'على', 'الى', 'الي', 'عن', 'ماذا', 'كيف', 'لماذا', 'هل', 'و', 'او', 'مع', 'بين']);
+  let INDEX = null;
+  function buildIndex() {
+    INDEX = [];
+    lectures.forEach(l => (l.summary || []).forEach((s, si) => {
+      const parts = [].concat(s.points || [], s.subpoints || [], s.note || [],
+        s.table ? [s.table.head.join(' '), ...s.table.rows.map(r => r.join(' '))] : []);
+      const body = parts.join(' • ');
+      INDEX.push({ l, si, heading: s.heading, body, nh: norm(s.heading), nb: norm(body) });
+    }));
+  }
+  function searchFor(q) {
+    if (!INDEX) buildIndex();
+    const words = norm(q).split(/[\s،,؟?.:]+/).filter(w => w && !STOP.has(w))
+      .map(w => (w.length > 4 && w.startsWith('ال')) ? w.slice(2) : w);
+    if (!words.length) return [];
+    return INDEX.map(e => {
+      let score = 0;
+      for (const w of words) {
+        if (e.nh.includes(w)) score += 3; else if (e.nb.includes(w)) score += 1; else return null;
+      }
+      return { e, score, first: words[0] };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 20);
+  }
+  function snippet(text, word) {
+    const i = norm(text).indexOf(word);
+    if (i < 0) return [text.slice(0, 110) + (text.length > 110 ? '…' : '')];
+    const a = Math.max(0, i - 45), b = Math.min(text.length, i + word.length + 65);
+    return [(a > 0 ? '…' : '') + text.slice(a, i), h('mark', null, text.slice(i, i + word.length)), text.slice(i + word.length, b) + (b < text.length ? '…' : '')];
+  }
+  let pendingScroll = null;
+  const sPanel = document.getElementById('search'), sInput = document.getElementById('search-input'), sOut = document.getElementById('search-results');
+  function openSearch() { sPanel.hidden = false; sInput.focus(); }
+  function closeSearch() { sPanel.hidden = true; sInput.value = ''; sOut.replaceChildren(); }
+  document.getElementById('search-open').addEventListener('click', () => (sPanel.hidden ? openSearch() : closeSearch()));
+  document.getElementById('search-close').addEventListener('click', closeSearch);
+  sInput.addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+  sInput.addEventListener('input', () => {
+    const q = sInput.value.trim();
+    if (q.length < 2) return sOut.replaceChildren();
+    const res = searchFor(q);
+    if (!res.length) return sOut.replaceChildren(h('div', { class: 'sr-empty' }, 'لا توجد نتائج. جرّب كلمة أخرى.'));
+    sOut.replaceChildren(...res.map(({ e, first }) => {
+      const c = findCourse(e.l.course);
+      return h('a', { class: 'sr', href: `#l-${e.l.id}-summary`, onclick: ev => {
+          pendingScroll = 'sec-' + e.si; closeSearch();
+          if (location.hash === `#l-${e.l.id}-summary`) { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); }
+        } },
+        h('strong', null, e.heading),
+        h('span', { class: 'meta' }, `${c ? c.name : ''} · ${unitLabel(e.l)} ${e.l.number}`),
+        h('span', { class: 'sr-snip' }, snippet(e.body, first)));
+    }));
+  });
+  // بعد الانتقال من نتيجة بحث: انزل للقسم المطلوب
+  window.addEventListener('hashchange', () => setTimeout(() => {
+    if (!pendingScroll) return;
+    const el = document.getElementById(pendingScroll); pendingScroll = null;
+    if (el) { el.classList.add('in', 'flash-hit'); el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }
+  }, 60));
+
   // احتساب زيارة كل صفحة داخلية (مقرر/محاضرة) في إحصائيات GoatCounter
   window.addEventListener('hashchange', () => {
     try {
