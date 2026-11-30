@@ -196,6 +196,15 @@
     return new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
   }
   const leftText = days => days === 0 ? 'اليوم' : days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+  // "متبقي ٢١ يومًا" على بطاقة كل مقرر
+  function examChip(code) {
+    const e = examList().find(x => x.code === code);
+    if (!e) return null;
+    const days = daysTo(e.date);
+    const text = days < 0 ? 'انتهى الاختبار' : days === 0 ? 'الاختبار اليوم'
+      : 'متبقي ' + (days === 1 ? 'يوم واحد' : days === 2 ? 'يومان' : `${days} ${days > 10 ? 'يومًا' : 'أيام'}`);
+    return h('span', { class: 'exam-chip' + (days < 0 ? ' done' : '') }, text);
+  }
   function examCountdown() {
     const next = examList().find(e => daysTo(e.date) >= 0);
     if (!next) return null;
@@ -291,7 +300,8 @@
           h('span', { class: 'c2-ico' }, icon(look.icon)),
           h('span', { class: 'c2-body' },
             h('strong', null, c.name),
-            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`)),
+            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`),
+            examChip(c.code)),
           c.lectures.some(hasWidget) ? h('span', { class: 'c2-tag' }, 'رسوم تفاعلية') : null),
         h('span', { class: 'bar2' }, fill));
     };
