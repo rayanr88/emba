@@ -40,7 +40,8 @@
     }
     return out.join('، ');
   }
-  const src = pages => (pages && pages.length) ? h('span', { class: 'src' }, 'شريحة ', h('bdi', null, pageText(pages))) : null;
+  const src = (pages, tutor) => (pages && pages.length)
+    ? h('span', { class: 'src' + (tutor ? ' tutor-src' : '') }, tutor ? 'ملخص خارجي ص ' : 'شريحة ', h('bdi', null, pageText(pages))) : null;
   function shuffle(a) {
     a = a.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -150,7 +151,7 @@
 
   // ---------- البيانات ----------
   const lectures = [];
-  DATA.courses.forEach(c => (c.lectures || []).forEach(l => lectures.push(l)));
+  DATA.courses.forEach(c => (c.lectures || []).concat(c.extras || []).forEach(l => lectures.push(l)));
   const findCourse = code => DATA.courses.find(c => c.code === code);
   const findLecture = id => lectures.find(l => l.id === id);
   const unitLabel = l => { const c = findCourse(l.course); return (c && c.unit_label) || 'الوحدة'; };
@@ -370,13 +371,41 @@
   }
 
   // ---------- صفحة المقرر ----------
-  function viewCourse(code) {
+  function viewCourse(code, part) {
     const c = findCourse(code);
     if (!c) return viewHome();
+    const ext = part === 'x' && (c.extras || []).length;
+    const parts = (c.extras || []).length ? h('nav', { class: 'parts' },
+      h('a', { href: '#c-' + c.code, class: ext ? null : 'on' }, h('span', { class: 'p-ico' }, '📘'),
+        h('span', null, h('strong', null, 'محتوى المقرر'), h('small', null, 'من شرائح المحاضر'))),
+      h('a', { href: '#x-' + c.code, class: ext ? 'on' : null }, h('span', { class: 'p-ico' }, '✍️'),
+        h('span', null, h('strong', null, 'ملخصات خارجية'), h('small', null, 'ملخصات مساندة للمذاكرة')))) : null;
+    const lectureList = list => list.map((l, i) => {
+      const total = (l.questions || []).length;
+      const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
+      const fill = h('i');
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (total ? answered / total * 100 : 0) + '%'; }));
+      return h('a', { class: `card link-card unit k${i % 5}`, href: `#l-${l.id}-summary` },
+        h('div', { class: 'unit-num' }, l.number),
+        h('div', { class: 'unit-body' },
+          h('strong', null, l.title),
+          h('div', { class: 'meta' }, `${count(total, 'سؤال')} · ${count((l.cards || []).length, 'بطاقة')}` + (hasWidget(l) ? ' · 📈 رسم تفاعلي' : '') + (answered ? ` · أجبت عن ${answered}` : '')),
+          h('div', { class: 'bar' }, fill)),
+      );
+    });
+    if (ext) return render(
+      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('h1', null, c.name),
+      h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
+      parts,
+      h('div', { class: 'ext-note' }, 'ملخصات مساندة للمحاضرات، منفصلة عن محتوى المقرر. المرجع الأساسي يبقى شرائح المحاضر.'),
+      lectureList(c.extras),
+    );
     render(
       h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
       h('h1', null, c.name),
       h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
+      parts,
       (c.lectures || []).length ? (() => {
         const q = quickItems(c), n = k => q.filter(i => i.kind === k).length;
         return h('a', { class: 'c2 quick-card', style: '--ic:#b45309', href: '#r-' + c.code },
@@ -386,19 +415,7 @@
               h('strong', null, 'مراجعة سريعة'),
               h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من كل المقرر في مكان واحد`))));
       })() : null,
-      (c.lectures || []).length ? c.lectures.map((l, i) => {
-        const total = (l.questions || []).length;
-        const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
-        const fill = h('i');
-        requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (total ? answered / total * 100 : 0) + '%'; }));
-        return h('a', { class: `card link-card unit k${i % 5}`, href: `#l-${l.id}-summary` },
-          h('div', { class: 'unit-num' }, l.number),
-          h('div', { class: 'unit-body' },
-            h('strong', null, l.title),
-            h('div', { class: 'meta' }, `${count(total, 'سؤال')} · ${count((l.cards || []).length, 'بطاقة')}` + (hasWidget(l) ? ' · 📈 رسم تفاعلي' : '') + (answered ? ` · أجبت عن ${answered}` : '')),
-            h('div', { class: 'bar' }, fill)),
-        );
-      }) : h('p', { class: 'sub' }, 'لم يُضف محتوى لهذا المقرر بعد.'),
+      (c.lectures || []).length ? lectureList(c.lectures) : h('p', { class: 'sub' }, 'لم يُضف محتوى لهذا المقرر بعد.'),
     );
   }
 
@@ -411,8 +428,9 @@
     tab = TABS.some(t => t[0] === tab) ? tab : 'summary';
     const body = h('div');
     render(
-      h('a', { href: '#c-' + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر')),
+      h('a', { href: (l.tutor ? '#x-' : '#c-') + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر') + (l.tutor ? ' · ملخصات خارجية' : '')),
       h('h1', null, `${unitLabel(l)} ${l.number}: ${l.title}`),
+      l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص خارجي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
       l.title_en ? h('p', { class: 'sub', dir: 'ltr', style: 'text-align:right' }, l.title_en) : null,
       h('nav', { class: 'tabs' }, TABS.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null }, label))),
       body,
@@ -430,8 +448,9 @@
     }
     (l.summary || []).forEach((s, si) => {
       const sec = h('section', { id: 'sec-' + si, class: `section k${si % 5}` + (s.external ? ' external' : '') },
-        h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages)),
-        s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null);
+        h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages, l.tutor)),
+        s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null,
+        s.focus ? h('div', { class: 'focus-tag' }, h('strong', null, '⭐ مهم، ركّز عليه'), s.focus === true ? null : ' · ' + s.focus) : null);
       if (s.points) {
         const list = h(s.ordered ? 'ol' : 'ul', null, s.points.map(p => li(p, !s.ordered)));
         sec.append(list);
@@ -776,7 +795,7 @@
         });
         block.append(h('div', { class: 'explain' },
           h('strong', { class: ok ? 'ok' : 'no' }, ok ? 'إجابة صحيحة. ' : (given === undefined ? 'لم تُجب. ' : 'إجابة خاطئة. ')),
-          q.explanation, src(q.pages),
+          q.explanation, src(q.pages, q.tutor),
           list.length > 1 ? h('span', { class: 'src' }, unitLabel(it.l) + ' ' + it.l.number) : null));
       });
       save(); markStudy();
@@ -843,7 +862,7 @@
         flipped = true;
         const show = () => {
           face.classList.add('backside');
-          face.replaceChildren(h('div', { class: 'side' }, it.c.front), h('div', { class: 'back' }, it.c.back), h('div', null, src(it.c.pages)));
+          face.replaceChildren(h('div', { class: 'side' }, it.c.front), h('div', { class: 'back' }, it.c.back), h('div', null, src(it.c.pages, it.c.tutor)));
           face.classList.remove('turn');
           actions.append(
             h('button', { class: 'btn ghost', onclick: () => rate(it, false) }, 'لم أتذكرها'),
@@ -905,6 +924,7 @@
     const hash = decodeURIComponent(location.hash.slice(1));
     let m;
     if ((m = hash.match(/^c-(.+)$/))) return viewCourse(m[1]);
+    if ((m = hash.match(/^x-(.+)$/))) return viewCourse(m[1], 'x');
     if ((m = hash.match(/^l-(.+)-(summary|quiz|cards|discuss)$/))) return viewLecture(m[1], m[2]);
     if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
@@ -963,7 +983,7 @@
           if (location.hash === `#l-${e.l.id}-summary`) { ev.preventDefault(); window.dispatchEvent(new HashChangeEvent('hashchange')); }
         } },
         h('strong', null, e.heading),
-        h('span', { class: 'meta' }, `${c ? c.name : ''} · ${unitLabel(e.l)} ${e.l.number}`),
+        h('span', { class: 'meta' }, `${c ? c.name : ''} · ${unitLabel(e.l)} ${e.l.number}` + (e.l.tutor ? ' · ملخص خارجي' : '')),
         h('span', { class: 'sr-snip' }, snippet(e.body, first)));
     }));
   });

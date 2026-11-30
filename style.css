@@ -443,3 +443,22 @@ a.c2:hover { transform: translateY(-2px); }
 .num-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
 .num-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .num-in { font: inherit; font-size: 17px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); width: 100%; min-width: 0; text-align: left; }
+
+/* مواد المعلم الخصوصي ووسم التركيز */
+.tutor-tag { display: inline-block; margin: 2px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; background: color-mix(in srgb, #7c3aed 12%, transparent); color: #7c3aed; }
+.focus-tag { margin: 4px 0 10px; padding: 8px 12px; border-radius: 10px; font-size: .9rem; background: color-mix(in srgb, #f59e0b 16%, transparent); border-inline-start: 4px solid #f59e0b; }
+.focus-tag strong { color: #b45309; }
+.src.tutor-src { color: #7c3aed; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tutor-tag, :root:not([data-theme="light"]) .src.tutor-src { color: #c4b5fd; } :root:not([data-theme="light"]) .focus-tag strong { color: #fbbf24; } }
+:root[data-theme="dark"] .tutor-tag, :root[data-theme="dark"] .src.tutor-src { color: #c4b5fd; }
+:root[data-theme="dark"] .focus-tag strong { color: #fbbf24; }
+
+/* قسما المقرر: محتوى المقرر · ملخصات خارجية */
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 16px; }
+.parts a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--line); color: var(--text); text-decoration: none; box-shadow: var(--shadow); min-width: 0; }
+.parts a.on { border-color: var(--accent); background: var(--accent-soft); }
+.parts .p-ico { font-size: 1.5rem; line-height: 1; }
+.parts strong { display: block; font-size: 1rem; }
+.parts small { display: block; color: var(--muted); font-size: .8rem; }
+.ext-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; font-size: .9rem; background: color-mix(in srgb, #7c3aed 10%, transparent); border-inline-start: 4px solid #7c3aed; }
+@media (max-width: 420px) { .parts a { padding: 10px; gap: 8px; } .parts strong { font-size: .92rem; } }
