@@ -1390,10 +1390,8 @@
   };
   const root = document.documentElement;
   let design = null;
-  try {
-    design = localStorage.getItem('emba-design') || (localStorage.getItem('emba-theme') === 'dark' ? 'night' : null);
-  } catch (e) { /* */ }
-  if (!DESIGNS[design]) design = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'asir';
+  try { design = localStorage.getItem('emba-design'); } catch (e) { /* */ }
+  if (!DESIGNS[design]) design = 'asir'; // أول دخول: عسير دائمًا
 
   const themeBtn = document.getElementById('theme');
   const menu = h('div', { class: 'design-menu', hidden: true }, Object.entries(DESIGNS).map(([key, d]) =>
