@@ -315,11 +315,10 @@
     return h('p', { class: 'meta progress-note' }, 'يُحفظ تقدمك الدراسي محليًا في متصفحك. ', btn);
   }
 
-  // ---------- المراجعة السريعة: التعريفات والمعادلات والقوانين لكل مقرر ----------
+  // ---------- المراجعة السريعة: التعريفات والقوانين (المعادلات) لكل مقرر ----------
   // معادلة: فيها × أو ÷، أو "=" مع رموز لاتينية/أرقام/جمع وطرح (وليست "=" بمعنى "تعني" في وصف رسم)
   const isFormula = t => /[÷×]/.test(t) || (/=/.test(t) && /[A-Za-z0-9]|[+−]/.test(t)) || /\b[A-Z]{2,}\s*[+−-]\s*[A-Z]{2,}\b/.test(t);
   const FORMULA_RE = { test: isFormula };
-  const LAW_RE = /قانون|قوانين/;
   const DEFN_RE = /(^|[\s(])(يعرف|يُعرف|تعرف|تُعرف|يعرّف|عرّف|عرف|عرفها|تعريف)|بأنه|بأنها|^[^:]{2,60}:\s*(هو|هي)\s/;
   function quickItems(c) {
     const out = [];
@@ -329,7 +328,6 @@
       texts.forEach(t => {
         if (/^(تنبيه|ملاحظة|سؤال)/.test(t)) return;
         if (FORMULA_RE.test(t)) add(t, 'formula');
-        else if (LAW_RE.test(t)) add(t, 'law');
         else if (DEFN_RE.test(t)) add(t, 'def');
       });
       if (s.table) s.table.rows.forEach(r => {
@@ -340,14 +338,14 @@
     }));
     return out;
   }
-  const KINDS = [['all', 'الكل'], ['def', 'التعريفات'], ['formula', 'المعادلات'], ['law', 'القوانين']];
+  const KINDS = [['all', 'الكل'], ['def', 'التعريفات'], ['formula', 'القوانين والمعادلات']];
   function viewQuick(code, kind) {
     const c = findCourse(code);
     if (!c) return viewHome();
     kind = KINDS.some(k => k[0] === kind) ? kind : 'all';
     const items = quickItems(c);
     const shown = items.filter(i => kind === 'all' || i.kind === kind);
-    const tag = { def: 'تعريف', formula: 'معادلة', law: 'قانون' };
+    const tag = { def: 'تعريف', formula: 'قانون' };
     const groups = [];
     shown.forEach(i => {
       let g = groups.find(x => x.l === i.l);
@@ -357,7 +355,7 @@
     render(
       h('a', { href: '#c-' + c.code, class: 'back' }, '→ ' + c.name),
       h('h1', null, 'مراجعة سريعة'),
-      h('p', { class: 'sub' }, `التعريفات والمعادلات والقوانين من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في الملخص.`),
+      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في الملخص.`),
       h('nav', { class: 'tabs' }, KINDS.map(([k, label]) => {
         const n = k === 'all' ? items.length : items.filter(i => i.kind === k).length;
         return h('a', { href: `#r-${c.code}-${k}`, class: k === kind ? 'on' : null }, `${label} (${n})`);
@@ -386,7 +384,7 @@
             h('span', { class: 'c2-ico' }, icon('spark')),
             h('span', { class: 'c2-body' },
               h('strong', null, 'مراجعة سريعة'),
-              h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'معادلة')} · ${count(n('law'), 'قانون')}، من كل المقرر في مكان واحد`))));
+              h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من كل المقرر في مكان واحد`))));
       })() : null,
       (c.lectures || []).length ? c.lectures.map((l, i) => {
         const total = (l.questions || []).length;
@@ -754,7 +752,7 @@
     let m;
     if ((m = hash.match(/^c-(.+)$/))) return viewCourse(m[1]);
     if ((m = hash.match(/^l-(.+)-(summary|quiz|cards|discuss)$/))) return viewLecture(m[1], m[2]);
-    if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula|law))?$/))) return viewQuick(m[1], m[2]);
+    if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
     return viewHome();
   }
