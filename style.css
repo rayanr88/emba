@@ -503,3 +503,7 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 .ft-in.ok { border: 2px solid var(--good); background: var(--good-soft); color: var(--good); }
 .ft-in.bad { border: 2px solid var(--bad); background: var(--bad-soft); color: var(--bad); }
 .ft-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
+
+/* زر إلغاء كل التظليل: بجانب زر علّم */
+.ink-fab.hl-clear { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: .88rem; padding: 10px 14px; }
+.ink-fab.hl-clear[hidden] { display: none; }
