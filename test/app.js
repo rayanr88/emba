@@ -13,6 +13,7 @@
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { /* وضع خاص أو تخزين مغلق */ } }
   let P = load();
+  let inkCtx = null; // أدوات التعليم على الملخص المفتوح حاليًا
 
   // ---------- أداة لبناء العناصر بأمان ----------
   function h(tag, attrs, ...kids) {
@@ -48,6 +49,7 @@
     return a;
   }
   function render(...nodes) {
+    inkCtx = null; hideHl();
     app.replaceChildren(...nodes.flat(Infinity).filter(n => n != null && n !== false));
     window.scrollTo(0, 0);
     reveal(app);
@@ -471,6 +473,222 @@
       box.append(sec);
     });
     box.append(h('p', { class: 'meta sub' }, 'المصدر: ' + l.source));
+    annotate(box, l);
+  }
+
+  // ---------- التعليم على الشاشة: تظليل النص، والقلم والماركر ----------
+  // كل شيء يُحفظ في متصفح الطالب فقط، لكل ملخص على حدة.
+  // الرسم يُحفظ لكل قسم بإحداثيات نسبية لعرض القسم، فيبقى في مكانه إذا تغير حجم الشاشة.
+  const INK_KEY = 'emba-ink-v1';
+  const INK_PEN = { ink: null, red: '#dc2626', blue: '#2563eb' };
+  const inkAll = () => { try { return JSON.parse(localStorage.getItem(INK_KEY)) || {}; } catch (e) { return {}; } };
+  const r4 = v => Math.round(v * 10000) / 10000;
+  const hlBtn = h('button', { type: 'button', class: 'hl-btn', hidden: true });
+  document.body.append(hlBtn);
+  let hlRange = null, hlMark = null;
+  ['pointerdown', 'mousedown'].forEach(ev => hlBtn.addEventListener(ev, e => e.preventDefault()));
+  function hideHl() { hlBtn.hidden = true; hlBtn.onclick = null; hlRange = null; hlMark = null; }
+  function placeHl() {
+    const target = hlMark || hlRange; if (!target) return;
+    const r = target.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) { hlBtn.style.visibility = 'hidden'; return; }
+    hlBtn.style.visibility = '';
+    const bw = hlBtn.offsetWidth || 120;
+    hlBtn.style.top = Math.min(r.bottom + 10, innerHeight - 56) + 'px';
+    hlBtn.style.left = Math.max(8, Math.min(r.left + r.width / 2 - bw / 2, innerWidth - bw - 8)) + 'px';
+  }
+  function showHl(label, fn) { hlBtn.textContent = label; hlBtn.onclick = fn; hlBtn.hidden = false; placeHl(); }
+  window.addEventListener('scroll', () => { if (!hlBtn.hidden) placeHl(); }, { passive: true });
+  document.addEventListener('selectionchange', () => {
+    if (hlMark) return;
+    const sel = document.getSelection();
+    if (!inkCtx || !inkCtx.box.isConnected || inkCtx.drawing() || !sel || sel.isCollapsed || !sel.rangeCount || !String(sel).trim()) return hideHl();
+    const r = sel.getRangeAt(0);
+    const host = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+    if (!host || !inkCtx.box.contains(host)) return hideHl();
+    hlRange = r.cloneRange();
+    showHl('🖍️ ظلّل', () => { const rg = hlRange; hideHl(); if (rg && inkCtx) inkCtx.highlight(rg); sel.removeAllRanges(); });
+  });
+
+  function textNodesIn(scope, range) {
+    const out = [], w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!n.nodeValue.trim()) continue;
+      const p = n.parentElement;
+      if (!p || p.closest('.src, .n, svg, button, input, mark.hl, canvas')) continue;
+      if (range && !range.intersectsNode(n)) continue;
+      out.push(n);
+    }
+    return out;
+  }
+  function wrapText(node, a, b) {
+    const mid = a > 0 ? node.splitText(a) : node;
+    if (b - a < mid.length) mid.splitText(b - a);
+    const m = h('mark', { class: 'hl' }); mid.replaceWith(m); m.append(mid); return m;
+  }
+  function unwrap(m) { const p = m.parentNode; m.replaceWith(...m.childNodes); if (p) p.normalize(); }
+
+  function annotate(box, l) {
+    const mine = inkAll()[l.id] || { hl: {}, s: {} };
+    const secs = [...box.querySelectorAll('section.section')];
+    const persist = () => {
+      const empty = o => !Object.values(o).some(a => a && a.length);
+      const all = inkAll();
+      if (empty(mine.hl) && empty(mine.s)) delete all[l.id]; else all[l.id] = mine;
+      try { localStorage.setItem(INK_KEY, JSON.stringify(all)); } catch (e) { /* تخزين مغلق */ }
+    };
+
+    // --- التظليل ---
+    secs.forEach((sec, si) => (mine.hl[si] || []).forEach(t => {
+      for (const n of textNodesIn(sec)) { const i = n.nodeValue.indexOf(t); if (i >= 0) { wrapText(n, i, i + t.length); break; } }
+    }));
+    function highlight(range) {
+      const c = range.commonAncestorContainer;
+      const nodes = textNodesIn(c.nodeType === 1 ? c : c.parentNode, range);
+      let done = 0;
+      nodes.forEach(n => {
+        const si = secs.indexOf(n.parentElement.closest('section.section')); if (si < 0) return;
+        const a = n === range.startContainer ? range.startOffset : 0;
+        const b = n === range.endContainer ? range.endOffset : n.length;
+        const t = n.nodeValue.slice(a, b); if (t.trim().length < 2) return;
+        wrapText(n, a, b); (mine.hl[si] = mine.hl[si] || []).push(t); done++;
+      });
+      if (done) persist();
+    }
+    box.addEventListener('click', e => {
+      const m = !mode && e.target.closest && e.target.closest('mark.hl');
+      if (!m) return;
+      hlMark = m;
+      showHl('✕ إزالة التظليل', () => {
+        const si = secs.indexOf(m.closest('section.section')), list = mine.hl[si] || [], i = list.indexOf(m.textContent);
+        if (i >= 0) list.splice(i, 1);
+        unwrap(m); hideHl(); persist();
+      });
+    });
+
+    // --- الرسم: لوحة شفافة لكل قسم، تُنشأ عند أول رسم فيه ---
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const layers = new Map();
+    const penColor = k => k === 'ink' ? (getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#1c1b17') : (INK_PEN[k] || k);
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => { const si = secs.indexOf(e.target); if (layers.has(si)) paint(si); })) : null;
+    function layer(si) {
+      let L = layers.get(si);
+      if (!L) {
+        const c = h('canvas', { class: 'ink-layer', 'aria-hidden': 'true' });
+        secs[si].append(c);
+        L = { c, ctx: c.getContext('2d'), w: 0, h: 0 };
+        layers.set(si, L);
+        if (ro) ro.observe(secs[si]);
+      }
+      return L;
+    }
+    function paint(si, extra) {
+      const sec = secs[si], L = layer(si), W = sec.clientWidth, H = sec.clientHeight;
+      if (L.w !== W || L.h !== H) { L.c.width = Math.round(W * dpr); L.c.height = Math.round(H * dpr); L.w = W; L.h = H; }
+      const x = L.ctx;
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      for (const s of (mine.s[si] || []).concat(extra ? [extra] : [])) {
+        const p = s.p; if (!p || !p.length) continue;
+        x.strokeStyle = s.t === 'marker' ? 'rgba(250, 204, 21, .45)' : penColor(s.c);
+        x.lineWidth = s.w * W;
+        x.beginPath(); x.moveTo(p[0] * W, p[1] * W);
+        for (let i = 2; i < p.length; i += 2) x.lineTo(p[i] * W, p[i + 1] * W);
+        if (p.length === 2) x.lineTo(p[0] * W + 0.1, p[1] * W);
+        x.stroke();
+      }
+    }
+    Object.keys(mine.s).forEach(k => { if (secs[+k] && mine.s[k].length) paint(+k); });
+
+    let mode = false, tool = 'pen', color = 'ink', cur = null, curSi = -1;
+    const undo = [];
+    const pt = (e, sec) => { const r = sec.getBoundingClientRect(), W = sec.clientWidth; return [(e.clientX - r.left - sec.clientLeft) / W, (e.clientY - r.top - sec.clientTop) / W]; };
+    function erase(si, q) {
+      const list = mine.s[si]; if (!list || !list.length) return;
+      const R = 14 / secs[si].clientWidth;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = list[i].p;
+        for (let j = 0; j < p.length; j += 2) {
+          if (Math.hypot(p[j] - q[0], p[j + 1] - q[1]) < R + list[i].w / 2) { undo.push({ si, del: list[i], at: i }); list.splice(i, 1); break; }
+        }
+      }
+      paint(si);
+    }
+    box.addEventListener('pointerdown', e => {
+      if (!mode || tool === 'hand') return;
+      const sec = e.target.closest && e.target.closest('section.section'); const si = secs.indexOf(sec);
+      if (si < 0) return;
+      e.preventDefault();
+      try { sec.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+      curSi = si;
+      if (tool === 'eraser') { cur = { erase: true }; erase(si, pt(e, sec)); return; }
+      cur = { t: tool, c: color, w: r4((tool === 'marker' ? 18 : 2.6) / sec.clientWidth), p: pt(e, sec).map(r4) };
+      paint(si, cur);
+    });
+    box.addEventListener('pointermove', e => {
+      if (!cur) return;
+      const sec = secs[curSi], q = pt(e, sec);
+      if (cur.erase) return erase(curSi, q);
+      const p = cur.p, W = sec.clientWidth;
+      if (Math.hypot((q[0] - p[p.length - 2]) * W, (q[1] - p[p.length - 1]) * W) < 1.5) return;
+      p.push(r4(q[0]), r4(q[1])); paint(curSi, cur);
+    });
+    const end = () => {
+      if (!cur) return;
+      if (!cur.erase) { (mine.s[curSi] = mine.s[curSi] || []).push(cur); undo.push({ si: curSi, add: cur }); paint(curSi); }
+      cur = null; persist();
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    function doUndo() {
+      const u = undo.pop(); if (!u) return hint('لا يوجد ما يُتراجع عنه');
+      const list = mine.s[u.si] = mine.s[u.si] || [];
+      if (u.add) { const i = list.lastIndexOf(u.add); if (i >= 0) list.splice(i, 1); }
+      else list.splice(Math.min(u.at, list.length), 0, u.del);
+      paint(u.si); persist();
+    }
+
+    // --- شريط الأدوات ---
+    const tip = h('div', { class: 'ink-hint', hidden: true, role: 'status' });
+    let tipT;
+    function hint(t) { tip.textContent = t; tip.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { tip.hidden = true; }, 4000); }
+    const tb = (k, label, ico, fn) => h('button', { type: 'button', class: 'ink-tool', 'data-k': k, title: label, 'aria-label': label, onclick: fn }, ico);
+    const pick = k => () => { tool = k; sync(); };
+    const dots = [['ink', 'أسود'], ['red', 'أحمر'], ['blue', 'أزرق']].map(([k, n]) =>
+      h('button', { type: 'button', class: 'ink-dot', 'data-c': k, title: 'قلم ' + n, 'aria-label': 'قلم ' + n, onclick: () => { color = k; tool = 'pen'; sync(); } }));
+    let armed = false;
+    const clearBtn = tb('clear', 'مسح كل التعليمات في هذا الملخص', '🗑️', () => {
+      if (!armed) {
+        armed = true; clearBtn.classList.add('armed');
+        hint('اضغط 🗑️ مرة ثانية لمسح كل الرسم والتظليل في هذا الملخص');
+        setTimeout(() => { armed = false; clearBtn.classList.remove('armed'); }, 4000);
+        return;
+      }
+      armed = false; clearBtn.classList.remove('armed');
+      mine.s = {}; mine.hl = {}; undo.length = 0;
+      box.querySelectorAll('mark.hl').forEach(unwrap);
+      layers.forEach((L, si) => paint(si)); persist(); hint('تم المسح');
+    });
+    const bar = h('div', { class: 'ink-bar', hidden: true, role: 'toolbar', 'aria-label': 'أدوات التعليم' },
+      tb('pen', 'قلم', '✏️', pick('pen')), dots,
+      tb('marker', 'ماركر', '🖍️', pick('marker')),
+      tb('eraser', 'ممحاة', '🧽', pick('eraser')),
+      tb('hand', 'تمرير الصفحة', '✋', pick('hand')),
+      tb('undo', 'تراجع', '↩️', doUndo),
+      clearBtn,
+      h('button', { type: 'button', class: 'ink-done', onclick: () => setMode(false) }, 'تم'));
+    const fab = h('button', { type: 'button', class: 'ink-fab', title: 'ارسم وظلّل على الملخص', onclick: () => setMode(true) }, '✏️ علّم');
+    function sync() {
+      bar.querySelectorAll('.ink-tool').forEach(b => b.classList.toggle('on', b.dataset.k === tool));
+      dots.forEach(d => d.classList.toggle('on', tool === 'pen' && d.dataset.c === color));
+      box.classList.toggle('ink-draw', mode && tool !== 'hand');
+    }
+    function setMode(on) {
+      mode = on; bar.hidden = !on; fab.hidden = on; hideHl(); sync();
+      if (on) hint('ارسم بالقلم أو بإصبعك · ✋ لتحريك الصفحة · تم للخروج');
+    }
+    box.append(tip, bar, fab);
+    inkCtx = { box, highlight, drawing: () => mode, redraw: () => layers.forEach((L, si) => paint(si)) };
   }
 
   // ---------- رسم تفاعلي: منحنى إمكانيات الإنتاج ----------
@@ -1010,6 +1228,7 @@
     const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     root.dataset.theme = dark ? 'light' : 'dark';
     try { localStorage.setItem('emba-theme', root.dataset.theme); } catch (e) { /* */ }
+    if (inkCtx) inkCtx.redraw(); // لون القلم الأسود يتبع الوضع الليلي
   });
 
   // ---------- التواصل (من content/site.json) ----------
