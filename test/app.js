@@ -682,16 +682,31 @@
       clearBtn,
       h('button', { type: 'button', class: 'ink-done', onclick: () => setMode(false) }, 'تم'));
     const fab = h('button', { type: 'button', class: 'ink-fab', title: 'ارسم وظلّل على الصفحة', onclick: () => setMode(true) }, '✏️ علّم');
+    // زر إلغاء كل التظليل (يظهر فقط إذا وُجد تظليل، ويحتاج ضغطتين)
+    let hlArmed = false;
+    const hlClear = h('button', { type: 'button', class: 'ink-fab hl-clear', hidden: true, onclick: () => {
+      if (!hlArmed) {
+        hlArmed = true; hlClear.textContent = 'اضغط مرة ثانية للتأكيد';
+        setTimeout(() => { hlArmed = false; hlClear.textContent = '🖍️ إلغاء كل التظليل'; }, 4000);
+        return;
+      }
+      hlArmed = false; hlClear.textContent = '🖍️ إلغاء كل التظليل';
+      box.querySelectorAll('mark.hl').forEach(unwrap);
+      mine.hl = {}; persist(); hideHl(); syncHl(); hint('تم إلغاء كل التظليل');
+    } }, '🖍️ إلغاء كل التظليل');
+    const syncHl = () => { hlClear.hidden = mode || !box.querySelector('mark.hl'); };
+    new MutationObserver(syncHl).observe(box, { childList: true, subtree: true });
     function sync() {
       bar.querySelectorAll('.ink-tool').forEach(b => b.classList.toggle('on', b.dataset.k === tool));
       dots.forEach(d => d.classList.toggle('on', tool === 'pen' && d.dataset.c === color));
       box.classList.toggle('ink-draw', mode && tool !== 'hand');
     }
     function setMode(on) {
-      mode = on; bar.hidden = !on; fab.hidden = on; hideHl(); sync();
+      mode = on; bar.hidden = !on; fab.hidden = on; hideHl(); sync(); syncHl();
       if (on) hint('ارسم بالقلم أو بإصبعك · ✋ لتحريك الصفحة · تم للخروج');
     }
-    box.append(tip, bar, fab);
+    box.append(tip, bar, fab, hlClear);
+    syncHl();
     inkCtx = { box, highlight, drawing: () => mode, redraw: () => layers.forEach((L, si) => paint(si)) };
   }
 
