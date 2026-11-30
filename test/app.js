@@ -316,7 +316,13 @@
             h('span', { class: 'c2-ico' }, icon('clock')),
             h('span', { class: 'c2-body' },
               h('strong', null, 'جدول الاختبارات النهائية'),
-              h('span', { class: 'meta' }, 'مواعيد الاختبارات النهائية لمقررات المستوى الأول، مع عدّاد تنازلي لكل اختبار.'))))),
+              h('span', { class: 'meta' }, (DATA.site && DATA.site.exams && DATA.site.exams.time) || ''))),
+          h('span', { class: 'exam-mini' }, examList().map(e => {
+            const c = findCourse(e.code);
+            return h('span', { class: 'exam-row' + (daysTo(e.date) < 0 ? ' done' : '') },
+              h('span', null, c ? c.name : e.code),
+              h('span', { class: 'exam-date' }, dateText(e.date)));
+          })))),
       h('aside', { class: 'home-side' },
         cd || quote,
         h('div', { class: 'stats2' }, nums),
