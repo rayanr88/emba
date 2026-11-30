@@ -156,7 +156,7 @@
   DATA.courses.forEach(c => (c.lectures || []).concat(c.extras || []).forEach(l => lectures.push(l)));
   const findCourse = code => DATA.courses.find(c => c.code === code);
   const findLecture = id => lectures.find(l => l.id === id);
-  const unitLabel = l => { const c = findCourse(l.course); return (c && c.unit_label) || 'الوحدة'; };
+  const unitLabel = l => { if (l.label) return l.label; const c = findCourse(l.course); return (c && c.unit_label) || 'الوحدة'; };
   const hasWidget = l => (l.summary || []).some(s => s.widget);
   const qKey = (l, q) => l.id + ':' + q.id;
   const cKey = (l, i) => l.id + ':c' + i;
