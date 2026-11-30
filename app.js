@@ -1382,8 +1382,9 @@
     } catch (e) { /* الإحصائيات اختيارية */ }
   });
 
-  // ---------- التصاميم: عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
+  // ---------- التصاميم: أساسي · عسير · طويق · ليلي (يختار الطالب، ويُحفظ في متصفحه) ----------
   const DESIGNS = {
+    basic: { name: 'أساسي', mode: 'light', swatch: '#ffffff' }, // الرئيسي: ألوان الموقع الأساسية في style.css
     asir: { name: 'عسير', mode: 'light', swatch: '#24594b' },
     tuwaiq: { name: 'طويق', mode: 'light', swatch: '#8a4b2a' },
     night: { name: 'ليلي', mode: 'dark', swatch: '#132440' },
@@ -1391,7 +1392,7 @@
   const root = document.documentElement;
   let design = null;
   try { design = localStorage.getItem('emba-design'); } catch (e) { /* */ }
-  if (!DESIGNS[design]) design = 'asir'; // أول دخول: عسير دائمًا
+  if (!DESIGNS[design]) design = 'basic'; // أول دخول: الأساسي دائمًا
 
   const themeBtn = document.getElementById('theme');
   const menu = h('div', { class: 'design-menu', hidden: true }, Object.entries(DESIGNS).map(([key, d]) =>
