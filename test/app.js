@@ -280,7 +280,7 @@
         h('p', { class: 'motto2' }, 'تعلّم بذكاء… وتميّز')),
       cd || quote,
       h('div', { class: 'stats2' }, nums),
-      h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل الملخصات.')),
+      h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل المحاضرات.')),
       h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
       h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'meta' }, level)),
       // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
@@ -358,7 +358,7 @@
     render(
       h('a', { href: '#c-' + c.code, class: 'back' }, '→ ' + c.name),
       h('h1', null, 'مراجعة سريعة'),
-      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في الملخص.`),
+      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في المقرر.`),
       h('nav', { class: 'tabs' }, KINDS.map(([k, label]) => {
         const n = k === 'all' ? items.length : items.filter(i => i.kind === k).length;
         return h('a', { href: `#r-${c.code}-${k}`, class: k === kind ? 'on' : null }, `${label} (${n})`);
@@ -434,7 +434,9 @@
       h('h1', null, `${unitLabel(l)} ${l.number}: ${l.title}`),
       l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص خارجي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
       l.title_en ? h('p', { class: 'sub', dir: 'ltr', style: 'text-align:right' }, l.title_en) : null,
-      h('nav', { class: 'tabs' }, TABS.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null }, label))),
+      // محتوى الدكتور = "المقرر"، وملخص المعلم = "الملخص"
+      h('nav', { class: 'tabs' }, TABS.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null },
+        k === 'summary' && !l.tutor ? 'المقرر' : label))),
       body,
     );
     if (tab === 'summary') summary(body, l);
@@ -659,10 +661,10 @@
     const dots = [['ink', 'أسود'], ['red', 'أحمر'], ['blue', 'أزرق']].map(([k, n]) =>
       h('button', { type: 'button', class: 'ink-dot', 'data-c': k, title: 'قلم ' + n, 'aria-label': 'قلم ' + n, onclick: () => { color = k; tool = 'pen'; sync(); } }));
     let armed = false;
-    const clearBtn = tb('clear', 'مسح كل التعليمات في هذا الملخص', '🗑️', () => {
+    const clearBtn = tb('clear', 'مسح كل التعليمات في هذه الصفحة', '🗑️', () => {
       if (!armed) {
         armed = true; clearBtn.classList.add('armed');
-        hint('اضغط 🗑️ مرة ثانية لمسح كل الرسم والتظليل في هذا الملخص');
+        hint('اضغط 🗑️ مرة ثانية لمسح كل الرسم والتظليل في هذه الصفحة');
         setTimeout(() => { armed = false; clearBtn.classList.remove('armed'); }, 4000);
         return;
       }
@@ -679,7 +681,7 @@
       tb('undo', 'تراجع', '↩️', doUndo),
       clearBtn,
       h('button', { type: 'button', class: 'ink-done', onclick: () => setMode(false) }, 'تم'));
-    const fab = h('button', { type: 'button', class: 'ink-fab', title: 'ارسم وظلّل على الملخص', onclick: () => setMode(true) }, '✏️ علّم');
+    const fab = h('button', { type: 'button', class: 'ink-fab', title: 'ارسم وظلّل على الصفحة', onclick: () => setMode(true) }, '✏️ علّم');
     function sync() {
       bar.querySelectorAll('.ink-tool').forEach(b => b.classList.toggle('on', b.dataset.k === tool));
       dots.forEach(d => d.classList.toggle('on', tool === 'pen' && d.dataset.c === color));
@@ -1082,7 +1084,7 @@
   }
 
   function discuss(box, l) {
-    box.append(h('p', { class: 'sub' }, 'أسئلة طرحها المحاضر للنقاش. فكّر في إجابتك، ثم ارجع إلى الملخص.'));
+    box.append(h('p', { class: 'sub' }, 'أسئلة طرحها المحاضر للنقاش. فكّر في إجابتك، ثم ارجع إلى المحتوى.'));
     (l.discussion || []).forEach(d => box.append(h('div', { class: 'card' }, d.q, src(d.pages))));
   }
 
@@ -1159,7 +1161,7 @@
       save(); markStudy();
       const pct = Math.round(right / items.length * 100);
       const cheer = pct >= 90 ? 'أداء استثنائي! أنت جاهز 🏆' : pct >= 75 ? 'ممتاز! استمر على هذا المستوى 🔥'
-        : pct >= 50 ? 'جيد، وتقدر تكون أفضل 💪' : 'بداية الطريق… راجع الملخص وارجع أقوى 🌱';
+        : pct >= 50 ? 'جيد، وتقدر تكون أفضل 💪' : 'بداية الطريق… راجع المحتوى وارجع أقوى 🌱';
       const ring = h('div', { class: 'ring', style: '--p:0' }), num = h('div', { class: 'score' }, '0');
       ring.append(h('div', null, num));
       box.prepend(h('div', { class: 'card result' },
