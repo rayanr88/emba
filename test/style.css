@@ -520,21 +520,6 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
   .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* التحية والتاريخ والساعة والطقس: شريط مضغوط */
-.hello { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 6px 12px; box-shadow: var(--shadow); margin-bottom: 8px; }
-.hello-ico { flex: none; font-size: 24px; line-height: 1; }
-.hello-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.55; }
-.hello-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-.hello-line strong { font-size: 15px; }
-.hello-time { font-size: 14px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-.hello-date { font-size: 12px; color: var(--muted); }
-.hello-weather { flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.45; }
-.hello-weather b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.hello-weather small { font-size: 11px; color: var(--muted); }
-.hello-weather[hidden] { display: none; }
-/* على الشاشات العريضة: بطاقة قصيرة بقدر محتواها */
-@media (min-width: 640px) { .hello { width: fit-content; max-width: 100%; gap: 14px; } .hello-weather { border-inline-start: 1px solid var(--line); padding-inline-start: 14px; } }
-
 /* الشعار في الشريط العلوي */
 .topbar .brand { align-items: center; gap: 8px; min-width: 0; }
 .brand img { flex: none; width: 40px; height: 40px; display: block; }
@@ -619,9 +604,6 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 120' preserveAspectRatio='none'%3E%3Cpath fill='%23e6c29a' d='M0 62H380L420 66L440 42L452 38H560L572 44L590 40H700L716 62L750 68H800V120H0Z'/%3E%3Cpath fill='%23c4854f' d='M0 44L22 42L34 24L180 22L190 29L204 24L322 23L338 28L350 25L420 27L432 33L440 60L480 78L560 90L800 98V120H0Z'/%3E%3Cpath fill='none' d='M28 36H432M18 50H436' stroke='%23dca676' stroke-width='3'/%3E%3Cpath fill='%23a9683a' d='M66 25L80 24L68 70L58 70ZM142 24L150 24L146 66L136 66ZM246 26L262 25L248 68L238 68ZM366 28L374 28L370 62L360 62ZM416 29L432 33L440 60L414 64Z'/%3E%3Cpath fill='%23a35f34' d='M0 64Q50 54 110 70Q180 56 250 70Q330 52 420 62L500 88L640 100L800 104V120H0Z'/%3E%3Cpath fill='%2380431f' d='M0 106Q160 88 340 104T640 102T800 94V120H0Z'/%3E%3C/svg%3E") bottom / 100% 100px no-repeat,
     linear-gradient(180deg, #fffaf3, #f5ddc0); }
 @media (max-width: 959px) { :root[data-design="tuwaiq"] .intro { padding: 14px 16px 52px; background-size: 34px 34px, 100% 60px, auto; } }
-
-:root[data-design="tuwaiq"][data-time="night"] .intro { background-size: 0 0, 100% 100px, auto; }
-@media (max-width: 959px) { :root[data-design="tuwaiq"][data-time="night"] .intro { background-size: 0 0, 100% 60px, auto; } }
 
 /* ----- عسير ----- */
 :root[data-design="asir"] {
