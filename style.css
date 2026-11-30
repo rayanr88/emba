@@ -520,6 +520,13 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
   .home-side .stats2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* دليل الاستخدام */
+.help-link { font-size: 14px; font-weight: 600; background: var(--accent-soft); border-radius: 999px; padding: 4px 12px; }
+.help-step { display: flex; gap: 12px; align-items: flex-start; }
+.help-step > div { min-width: 0; }
+.help-step p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.help-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); font-size: 19px; }
+
 /* زر إلغاء كل التظليل: بجانب زر علّم */
 .ink-fab.hl-clear { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); background: var(--surface); color: var(--text); border: 1px solid var(--line); font-size: .88rem; padding: 10px 14px; }
 .ink-fab.hl-clear[hidden] { display: none; }
