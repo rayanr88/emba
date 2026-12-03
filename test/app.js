@@ -162,6 +162,113 @@
   const qKey = (l, q) => l.id + ':' + q.id;
   const cKey = (l, i) => l.id + ':c' + i;
 
+  // ---------- القراءة: علامة "قرأته"، وقت القراءة، ووضع القراءة فقط ----------
+  const READ_WPM = 180; // كلمات في الدقيقة تقديريًا
+  const readKey = (l, si) => l.id + ':' + si;
+  const isRead = (l, si) => !!(P.r && P.r[readKey(l, si)]);
+  const readingOnly = () => { try { return localStorage.getItem('emba-readonly') === '1'; } catch (e) { return false; } };
+  function textOf(v) {
+    if (typeof v === 'string') return v;
+    if (Array.isArray(v)) return v.map(textOf).join(' ');
+    if (v && typeof v === 'object') return Object.entries(v).filter(([k]) => k !== 'pages' && k !== 'widget').map(([, x]) => textOf(x)).join(' ');
+    return '';
+  }
+  const secWordsCache = new WeakMap();
+  const sectionWords = s => { if (!secWordsCache.has(s)) secWordsCache.set(s, textOf(s).split(/\s+/).filter(Boolean).length); return secWordsCache.get(s); };
+  const lectureMinutes = l => Math.max(1, Math.round((l.summary || []).reduce((n, s) => n + sectionWords(s), 0) / READ_WPM));
+  function remainingMinutes(l) { // دقائق الأقسام غير المقروءة
+    const words = (l.summary || []).reduce((n, s, si) => n + (isRead(l, si) ? 0 : sectionWords(s)), 0);
+    return words ? Math.max(1, Math.ceil(words / READ_WPM)) : 0;
+  }
+  function lectureProgress(l) {
+    const total = (l.summary || []).length;
+    let read = 0; (l.summary || []).forEach((s, si) => { if (isRead(l, si)) read++; });
+    return { read, total, frac: total ? read / total : 0 };
+  }
+  function readingTotals(list) {
+    let read = 0, total = 0, minsLeft = 0;
+    (list || lectures.filter(l => !l.tutor)).forEach(l => { const p = lectureProgress(l); read += p.read; total += p.total; minsLeft += remainingMinutes(l); });
+    return { read, total, minsLeft, pct: total ? Math.round(read / total * 100) : 0 };
+  }
+  function toggleReadingOnly() {
+    try { localStorage.setItem('emba-readonly', readingOnly() ? '0' : '1'); } catch (e) { /* */ }
+    document.documentElement.dataset.reading = readingOnly() ? '1' : '0';
+    route();
+  }
+
+  // ---------- خطة القراءة حتى الاختبارات ----------
+  // لكل مقرر: يُقسَّم ما لم يُقرأ على الأيام المتبقية، ويُترك آخر يوم قبل الاختبار للمراجعة السريعة. تتحدث تلقائيًا بما تقرأه.
+  function buildPlan() {
+    const courses = examList().map(e => ({ e, c: findCourse(e.code), D: daysTo(e.date) }))
+      .filter(x => x.c && (x.c.lectures || []).length && x.D >= 0);
+    const maxD = Math.max(0, ...courses.map(x => x.D));
+    const days = Array.from({ length: maxD + 1 }, (_, t) => ({ t, items: [], mins: 0, exams: [] }));
+    courses.forEach(x => {
+      days[x.D].exams.push(x);
+      const queue = x.c.lectures.filter(l => lectureProgress(l).frac < 1).sort((a, b) => a.number - b.number);
+      const readDays = x.D >= 2 ? x.D - 1 : 1;
+      for (let t = 0; t < x.D; t++) {
+        if (x.D >= 2 && t === x.D - 1) { days[t].items.push({ type: 'review', c: x.c, D: x.D, mins: 20 }); days[t].mins += 20; continue; }
+        const take = Math.ceil(queue.length / Math.max(1, readDays - t));
+        queue.splice(0, take).forEach(l => { const mins = remainingMinutes(l); days[t].items.push({ type: 'read', c: x.c, l, D: x.D, mins }); days[t].mins += mins; });
+      }
+    });
+    days.forEach(d => d.items.sort((a, b) => a.D - b.D));
+    return { days, courses };
+  }
+  function dayLabel(t) {
+    if (t === 0) return 'اليوم';
+    if (t === 1) return 'غدًا';
+    const d = new Date(); d.setDate(d.getDate() + t);
+    return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  const minsOnly = m => (m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? m + ' دقائق' : m + ' دقيقة');
+  const minsText = m => (m >= 60 ? `${Math.floor(m / 60)} ساعة${m % 60 ? ' و' + minsOnly(m % 60) : ''}` : minsOnly(m));
+  function planItem(it) {
+    if (it.type === 'review') return h('a', { class: 'plan-item', href: '#r-' + it.c.code },
+      h('span', null, h('strong', null, 'مراجعة أخيرة: '), 'المراجعة السريعة لـ' + it.c.name + ' وما فاتك'), h('span', { class: 'meta' }, `نحو ${minsOnly(it.mins)}`));
+    const p = lectureProgress(it.l);
+    return h('a', { class: 'plan-item', href: `#l-${it.l.id}-summary` },
+      h('span', null, `${unitLabel(it.l)} ${it.l.number}: ${it.l.title}`),
+      h('span', { class: 'meta' }, `نحو ${minsOnly(it.mins)}` + (p.read ? ` · قرأت ${p.read} من ${p.total}` : '')));
+  }
+  function planGroups(items) { // تجميع عناصر اليوم حسب المقرر
+    const by = new Map();
+    items.forEach(it => { if (!by.has(it.c.code)) by.set(it.c.code, { c: it.c, D: it.D, list: [] }); by.get(it.c.code).list.push(it); });
+    return [...by.values()];
+  }
+  function viewPlan() {
+    const plan = buildPlan(), today = plan.days[0] || { items: [], mins: 0, exams: [] }, ro = readingOnly();
+    const todayCard = h('div', { class: 'card' },
+      h('div', { class: 'read-top' }, h('strong', null, 'اليوم'), h('span', { class: 'meta' }, today.mins ? `إجمالي نحو ${minsText(today.mins)}` : '')),
+      today.exams.length ? h('p', { class: 'ok-note' }, 'اختبار اليوم: ' + today.exams.map(x => x.c.name).join('، ') + '. راجع المراجعة السريعة وبالتوفيق.') : null,
+      today.items.length ? planGroups(today.items).map(g => h('div', { class: 'plan-group' },
+        h('div', { class: 'plan-course' }, h('strong', null, g.c.name), h('span', { class: 'exam-chip' }, `الاختبار بعد ${g.D === 1 ? 'يوم' : g.D + ' يومًا'}`)),
+        g.list.map(planItem),
+        !ro ? g.list.filter(it => it.l).map(it => h('a', { class: 'plan-opt', href: `#l-${it.l.id}-quiz` }, `اختياري: اختبر نفسك في ${unitLabel(it.l)} ${it.l.number}`)) : null))
+        : h('p', { class: 'sub' }, today.exams.length ? '' : 'لا يوجد شيء للقراءة اليوم. أنهيت المقرر أو تبقى لك المراجعة السريعة.'),
+      today.mins > 150 ? h('p', { class: 'meta' }, 'يوم ثقيل. اقرأ ما تستطيع، وتتوزع البقية تلقائيًا على الأيام القادمة.') : null);
+    const rest = plan.days.slice(1).filter(d => d.items.length || d.exams.length);
+    const totals = plan.courses.map(x => {
+      const p = readingTotals(x.c.lectures);
+      return h('div', { class: 'plan-sum' }, h('strong', null, x.c.name),
+        h('span', { class: 'meta' }, `${x.D === 0 ? 'اليوم' : 'بعد ' + (x.D === 1 ? 'يوم' : x.D + ' يومًا')} · قرأت ${p.pct}% · المتبقي نحو ${minsText(p.minsLeft)}`));
+    });
+    render(
+      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('h1', null, 'خطة القراءة'),
+      h('p', { class: 'sub' }, 'موزعة على أيام ما قبل اختبار كل مقرر، وآخر يوم للمراجعة السريعة. تتحدث تلقائيًا حسب ما تعلّمه "مقروءًا" داخل المحاضرات.'),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: ro ? 'btn' : 'btn ghost', onclick: toggleReadingOnly }, ro ? 'وضع القراءة فقط: مفعّل' : 'وضع القراءة فقط: إيقاف')),
+      todayCard,
+      rest.length ? h('div', { class: 'card' }, h('strong', null, 'الأيام القادمة'),
+        rest.slice(0, 7).map(d => h('div', { class: 'plan-day' },
+          h('div', { class: 'plan-course' }, h('strong', null, dayLabel(d.t)), d.mins ? h('span', { class: 'meta' }, `نحو ${minsText(d.mins)}`) : null),
+          d.exams.length ? h('p', { class: 'ok-note' }, 'اختبار ' + d.exams.map(x => x.c.name).join('، ')) : null,
+          d.items.map(planItem))),
+        rest.length > 7 ? h('p', { class: 'meta' }, 'وتستمر الخطة حتى آخر اختبار.') : null) : null,
+      h('div', { class: 'card' }, h('strong', null, 'تقدمك في كل مقرر'), totals));
+  }
+
   function wrongQuestions(list) {
     const out = [];
     list.forEach(l => (l.questions || []).forEach(q => {
@@ -267,12 +374,18 @@
     const recs = Object.values(P.q), answered = recs.length, rightNow = recs.filter(r => r.last).length;
     const mastered = Object.values(P.c).filter(r => r.box >= 3).length;
     const st = streak();
-    const nums = [
+    const ro = readingOnly(), rt = readingTotals();
+    const nums = (ro ? [
+      [rt.read, 'أقسام قرأتها', ''],
+      [rt.pct, 'نسبة ما قرأته', '%'],
+      [rt.minsLeft, 'دقيقة قراءة متبقية', ''],
+      [st, 'أيام المذاكرة المتتالية', ''],
+    ] : [
       [answered ? Math.round(rightNow / answered * 100) : 0, 'دقة الإجابات', '%'],
       [answered, 'الأسئلة المجاب عنها', ''],
       [mastered, 'البطاقات المتقنة', ''],
       [st, 'أيام المذاكرة المتتالية', ''],
-    ].map(([v, label, unit]) => { const b = h('b', null, '0'); countUp(b, v, 900, x => x + unit); return h('div', { class: 'stat' }, b, h('span', null, label)); });
+    ]).map(([v, label, unit]) => { const b = h('b', null, '0'); countUp(b, v, 900, x => x + unit); return h('div', { class: 'stat' }, b, h('span', null, label)); });
     const quote = h('div', { class: 'quote' }, QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length]);
     if (!calm) {
       let qi = 0;
@@ -293,14 +406,14 @@
         h('span', { class: 'c2-body' }, h('strong', null, c.name), h('span', { class: 'meta' }, 'قريبًا')));
       const qs = c.lectures.reduce((s, l) => s + (l.questions || []).length, 0);
       const done = c.lectures.reduce((s, l) => s + (l.questions || []).filter(q => P.q[qKey(l, q)]).length, 0);
-      const fill = h('i');
-      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (qs ? done / qs * 100 : 0) + '%'; }));
+      const fill = h('i'), cr = readingTotals(c.lectures);
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (ro ? cr.pct : (qs ? done / qs * 100 : 0)) + '%'; }));
       return h('a', { class: 'c2', style, href: '#c-' + c.code },
         h('span', { class: 'c2-row' },
           h('span', { class: 'c2-ico' }, icon(look.icon)),
           h('span', { class: 'c2-body' },
             h('strong', null, c.name),
-            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')} · ${count(qs, 'سؤال')}`),
+            h('span', { class: 'meta' }, `${count(c.lectures.length, c.unit_label === 'المحاضرة' ? 'محاضرة' : c.unit_label === 'الفصل' ? 'فصل' : 'وحدة')}` + (ro ? '' : ` · ${count(qs, 'سؤال')}`) + (cr.read ? ` · قراءة ${cr.pct}%` : '')),
             h('span', { class: 'chips' }, examChip(c.code), (c.extras || []).length ? h('span', { class: 'extra-chip' }, 'ملخصات إضافية') : null)),
           c.lectures.some(hasWidget) ? h('span', { class: 'c2-tag' }, 'رسوم تفاعلية') : null),
         h('span', { class: 'bar2' }, fill));
@@ -313,7 +426,19 @@
           h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
           h('h1', null, 'حيث يلتقي العلم بالطموح'),
           h('p', { class: 'motto2' }, 'تعلّم بذكاء… وتميّز')),
-        h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('a', { href: '#help', class: 'help-link' }, 'كيف أستخدم المنصة؟')),
+        h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'chips' },
+          h('button', { type: 'button', class: 'help-link', onclick: toggleReadingOnly }, ro ? 'القراءة فقط: مفعّل' : 'القراءة فقط'),
+          h('a', { href: '#help', class: 'help-link' }, 'كيف أستخدم المنصة؟'))),
+        (() => { // أكمل من حيث توقفت
+          const last = P.rl && findLecture(P.rl.id);
+          if (!last || lectureProgress(last).frac >= 1) return null;
+          const secs = last.summary || [];
+          let next = secs.findIndex((s, i) => i > P.rl.si && !isRead(last, i));
+          if (next < 0) next = secs.findIndex((s, i) => !isRead(last, i));
+          return h('a', { class: 'c2 continue', style: '--ic:#0f6b52', href: `#l-${last.id}-summary`, onclick: () => { pendingScroll = 'sec-' + next; } },
+            h('span', { class: 'c2-body' }, h('strong', null, 'أكمل القراءة'),
+              h('span', { class: 'meta' }, `${unitLabel(last)} ${last.number}: ${last.title} · القسم ${next + 1}`)));
+        })(),
         // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
         false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
           h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
@@ -321,6 +446,16 @@
         ) : null,
         h('div', { class: 'course-list' }, all.filter(c => c.lectures).map(courseCard)),
         h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
+        (() => {
+          const pl = buildPlan();
+          if (!pl.courses.length) return null;
+          const t = pl.days[0];
+          return h('a', { class: 'c2', style: '--ic:#0f6b52', href: '#plan' },
+            h('span', { class: 'c2-row' },
+              h('span', { class: 'c2-ico' }, icon('calendar')),
+              h('span', { class: 'c2-body' }, h('strong', null, 'خطة القراءة حتى الاختبارات'),
+                h('span', { class: 'meta' }, t.mins ? `اليوم: نحو ${minsText(t.mins)} قراءة` : (t.exams.length ? 'اختبار اليوم، بالتوفيق' : 'لا شيء للقراءة اليوم')))));
+        })(),
         h('a', { class: 'c2 exam2', style: '--ic:#3730a3', href: '#exams' },
           h('span', { class: 'c2-row' },
             h('span', { class: 'c2-ico' }, icon('clock')),
@@ -427,13 +562,13 @@
     const lectureList = list => list.map((l, i) => {
       const total = (l.questions || []).length;
       const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
-      const fill = h('i');
-      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (total ? answered / total * 100 : 0) + '%'; }));
+      const fill = h('i'), rp = lectureProgress(l), ro = readingOnly();
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (ro ? rp.frac * 100 : (total ? answered / total * 100 : 0)) + '%'; }));
       return h('a', { class: `card link-card unit k${i % 5}`, href: `#l-${l.id}-summary` },
         h('div', { class: 'unit-num' }, l.number),
         h('div', { class: 'unit-body' },
           h('strong', null, l.title),
-          h('div', { class: 'meta' }, `${count(total, 'سؤال')} · ${count((l.cards || []).length, 'بطاقة')}` + (hasWidget(l) ? ' · 📈 رسم تفاعلي' : '') + (answered ? ` · أجبت عن ${answered}` : '')),
+          h('div', { class: 'meta' }, (ro ? '' : `${count(total, 'سؤال')} · ${count((l.cards || []).length, 'بطاقة')} · `) + `قراءة نحو ${minsOnly(lectureMinutes(l))}` + (hasWidget(l) ? ' · 📈 رسم تفاعلي' : '') + (rp.read ? ` · قرأت ${rp.read} من ${rp.total}` : '') + (!ro && answered ? ` · أجبت عن ${answered}` : '')),
           h('div', { class: 'bar' }, fill)),
       );
     });
@@ -459,7 +594,7 @@
               h('strong', null, 'مراجعة سريعة'),
               h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من كل المقرر في مكان واحد`))));
       })() : null,
-      (c.lectures || []).length ? h('a', { class: 'c2 quick-card', style: '--ic:#3730a3', href: '#e-' + c.code },
+      (c.lectures || []).length && !readingOnly() ? h('a', { class: 'c2 quick-card', style: '--ic:#3730a3', href: '#e-' + c.code },
         h('span', { class: 'c2-row' },
           h('span', { class: 'c2-ico' }, icon('clock')),
           h('span', { class: 'c2-body' },
@@ -475,7 +610,8 @@
     const l = findLecture(id);
     if (!l) return viewHome();
     const c = findCourse(l.course);
-    tab = TABS.some(t => t[0] === tab) ? tab : 'summary';
+    const tabs = TABS.filter(([k]) => !(readingOnly() && (k === 'quiz' || k === 'cards')));
+    tab = tabs.some(t => t[0] === tab) ? tab : 'summary';
     const body = h('div');
     render(
       h('a', { href: (l.tutor ? '#x-' : '#c-') + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر') + (l.tutor ? ' · ملخصات إضافية' : '')),
@@ -483,7 +619,7 @@
       l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص إضافي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
       l.title_en ? h('p', { class: 'sub', dir: 'ltr', style: 'text-align:right' }, l.title_en) : null,
       // محتوى الدكتور = "المقرر"، وملخص المعلم = "الملخص"
-      h('nav', { class: 'tabs' }, TABS.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null },
+      h('nav', { class: 'tabs' }, tabs.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null },
         k === 'summary' && !l.tutor ? 'المقرر' : label))),
       body,
     );
@@ -493,7 +629,41 @@
     if (tab === 'cards') cardsSetup(body, [l]);
   }
 
+  // شريط تقدم القراءة وأزرار "قرأته" لكل قسم (تُحفظ في متصفح الطالب)
+  function readControls(box, l) {
+    const bar = h('div', { class: 'card read-bar' });
+    const jump = i => { const el = box.querySelector('#sec-' + i); if (el) { el.classList.add('in', 'flash-hit'); el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); } };
+    const setAll = on => {
+      P.r = P.r || {};
+      (l.summary || []).forEach((s, si) => { if (on) P.r[readKey(l, si)] = P.r[readKey(l, si)] || Date.now(); else delete P.r[readKey(l, si)]; });
+      if (on) { P.rl = { id: l.id, si: (l.summary || []).length - 1 }; markStudy(); }
+      save(); repaint();
+    };
+    function repaint() {
+      const p = lectureProgress(l), mins = remainingMinutes(l);
+      box.querySelectorAll('.read-btn').forEach(b => { const on = isRead(l, +b.dataset.si); b.classList.toggle('on', on); b.textContent = on ? 'مقروء ✓' : 'علّمه كمقروء'; });
+      const first = (l.summary || []).findIndex((s, si) => !isRead(l, si));
+      bar.replaceChildren(
+        h('div', { class: 'read-top' }, h('strong', null, 'تقدم القراءة'),
+          h('span', { class: 'meta' }, `${p.read} من ${p.total} · ` + (first < 0 ? 'أنهيتها' : `المتبقي نحو ${minsOnly(mins)}`))),
+        h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(p.frac * 100)}%` })),
+        h('div', { class: 'row' },
+          first >= 0 && p.read ? h('button', { type: 'button', class: 'btn', onclick: () => jump(first) }, 'أكمل القراءة') : null,
+          first >= 0 ? h('button', { type: 'button', class: 'btn ghost', onclick: () => setAll(true) }, 'علّم الكل كمقروء')
+            : h('button', { type: 'button', class: 'btn ghost', onclick: () => setAll(false) }, 'إلغاء التعليم')));
+    }
+    const btn = si => h('button', { type: 'button', class: 'read-btn', 'data-si': si, onclick: () => {
+      P.r = P.r || {};
+      const k = readKey(l, si);
+      if (P.r[k]) delete P.r[k]; else { P.r[k] = Date.now(); P.rl = { id: l.id, si }; markStudy(); }
+      save(); repaint();
+    } });
+    return { bar, btn, repaint };
+  }
+
   function summary(box, l) {
+    const rc = readControls(box, l);
+    box.append(rc.bar);
     if (l.objectives && l.objectives.length) {
       box.append(h('div', { class: 'card objectives' }, h('strong', null, `🎯 تهدف هذه ${unitLabel(l)} إلى:`),
         h('ul', null, l.objectives.map(o => h('li', null, o)))));
@@ -522,9 +692,11 @@
       if (s.widget && s.widget.type === 'production') sec.append(productionWidget(s.widget));
       if (s.widget && s.widget.type === 'filltable') sec.append(fillTableWidget(s.widget));
       if (s.note) sec.append(h('div', { class: 'note' }, s.note));
+      sec.append(rc.btn(si));
       box.append(sec);
     });
     box.append(h('p', { class: 'meta sub' }, 'المصدر: ' + l.source));
+    rc.repaint();
     annotate(box, l);
   }
 
@@ -1444,6 +1616,8 @@
   // ---------- دليل الاستخدام المختصر (حدّثه إذا تغيرت ميزات الموقع) ----------
   const HELP = [
     ['📚', 'اختر المقرر', 'افتح المقرر ثم المحاضرة. وفي صفحة المقرر "مراجعة سريعة" تجمع التعريفات والقوانين.'],
+    ['📅', 'خطة القراءة', 'من الرئيسية: ما تقرؤه اليوم موزعًا على أيام ما قبل كل اختبار، وآخر يوم للمراجعة السريعة. علّم كل قسم تنهيه «مقروء»، فتتحدث الخطة وتُكمل من حيث توقفت.'],
+    ['📖', 'القراءة فقط', 'زر «القراءة فقط» يخفي الاختبارات والبطاقات إن كانت تشتتك، ويبقى المحتوى والخطة. وتعيدها بضغطة.'],
     ['📘', 'المقرر', 'محتوى المحاضرة من شرائح المحاضر، ورقم الشريحة بجانب كل فكرة لتتحقق منها.'],
     ['✍️', 'ملخصات إضافية', 'متوفرة للاقتصاد الإداري والأساليب الكمية فقط، في قسم منفصل داخل صفحة المقرر. المرجع الأساسي يبقى شرائح المحاضر.'],
     ['📝', 'اختبار', 'اختر 10 أسئلة أو كل الأسئلة. تظهر الإجابات وشرحها بعد الإنهاء. وفي صفحة المقرر «اختبار شامل» بمؤقت من كل الفصول، ثم تقرير بأضعف محاضراتك.'],
@@ -1451,7 +1625,7 @@
     ['🔁', 'المراجعة', 'من أعلى الصفحة: الأسئلة التي أخطأت فيها، والبطاقات التي حان موعد مراجعتها.'],
     ['🖍️', 'ظلّل واكتب', 'حدّد أي نص في المحتوى ثم اضغط "ظلّل". وزر "علّم" يفتح القلم والماركر والممحاة، واضغط "تم" للخروج.'],
     ['🔎', 'البحث', 'زر العدسة أعلى الصفحة يبحث في كل المقررات.'],
-    ['🎨', 'التصميم', 'غيّر الألوان من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي، خزامى، ورد.'],
+    ['🎨', 'التصميم وحجم الخط', 'غيّر الألوان وحجم الخط من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي، خزامى، ورد.'],
     ['🔒', 'تقدمك', 'بدون تسجيل. يُحفظ تقدمك وتظليلك في متصفح جهازك فقط، ولا ينتقل لجهاز آخر.'],
     ['💬', 'ملاحظاتك', 'وجدت خطأ؟ اضغط «أبلغ عن خطأ» تحت السؤال أو البطاقة، فتصلني رسالة جاهزة. ولأي ملاحظة أخرى استخدم «اضغط للتواصل» أسفل الصفحة.'],
   ];
@@ -1474,6 +1648,8 @@
     if ((m = hash.match(/^x-(.+)$/))) return viewCourse(m[1], 'x');
     if ((m = hash.match(/^l-(.+)-(summary|quiz|cards|discuss)$/))) return viewLecture(m[1], m[2]);
     if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
+    if (hash === 'plan') return viewPlan();
+    if (readingOnly() && (hash === 'review' || /^e-/.test(hash))) return viewHome();
     if (hash === 'review') return viewReview();
     if (hash === 'help') return viewHelp();
     if ((m = hash.match(/^e-(.+)$/))) return viewExam(m[1]);
@@ -1573,6 +1749,15 @@
       design = key; menu.hidden = true; applyDesign();
       try { localStorage.setItem('emba-design', key); } catch (e) { /* */ }
     } }, h('i', { style: 'background:' + d.swatch }), d.name)));
+  // حجم الخط: ثلاث درجات، يُحفظ في المتصفح
+  let fs = 0;
+  try { fs = +localStorage.getItem('emba-fs') || 0; } catch (e) { /* */ }
+  const fsRow = h('div', { class: 'fs-row' }, h('span', null, 'حجم الخط'),
+    [0, 1, 2].map(i => h('button', { type: 'button', 'data-fs': i, 'aria-label': ['عادي', 'كبير', 'أكبر'][i], style: `font-size:${14 + i * 3}px`, onclick: () => {
+      fs = i; try { localStorage.setItem('emba-fs', String(i)); } catch (e) { /* */ } applyFs();
+    } }, 'أ')));
+  menu.append(fsRow);
+  function applyFs() { root.dataset.fs = String(fs); fsRow.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.fs === fs)); }
   themeBtn.parentNode.append(menu);
   themeBtn.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; });
   document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.hidden = true; });
@@ -1580,7 +1765,7 @@
   function applyDesign() {
     root.dataset.design = design;
     root.dataset.theme = DESIGNS[design].mode;
-    menu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.d === design));
+    menu.querySelectorAll('button[data-d]').forEach(b => b.classList.toggle('on', b.dataset.d === design));
     if (inkCtx) inkCtx.redraw(); // لون القلم الأسود يتبع الوضع الليلي
   }
 
@@ -1601,6 +1786,9 @@
     }
   }
 
+  const revLink = document.querySelector('a[href="#review"]'); if (revLink) revLink.classList.add('q-ui');
+  root.dataset.reading = readingOnly() ? '1' : '0';
+  applyFs();
   route();
   applyDesign();
 })();

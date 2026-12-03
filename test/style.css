@@ -672,3 +672,25 @@ a.btn { display: inline-block; text-decoration: none; }
 .weak-row .bar { margin: 6px 0 8px; }
 .weak-link { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text); font-size: 15px; }
 .weak-link b { color: var(--bad); font-variant-numeric: tabular-nums; }
+
+/* القراءة: شريط التقدم، زر قرأته، الخطة، حجم الخط، وضع القراءة فقط */
+html[data-reading="1"] .q-ui { display: none !important; }
+html[data-fs="1"] body { font-size: 19px; }
+html[data-fs="2"] body { font-size: 21px; }
+.design-menu .fs-row { display: flex; align-items: center; gap: 6px; padding: 8px 12px 4px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.design-menu .fs-row span { margin-inline-end: auto; }
+.design-menu .fs-row button { display: block; width: 34px; height: 34px; padding: 0; text-align: center; border: 1px solid var(--line); background: var(--surface); }
+.design-menu .fs-row button.on { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.read-bar .read-top, .plan-course { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.read-bar .bar { margin: 8px 0 10px; }
+.read-btn { margin-top: 10px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; }
+.read-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.c2.continue { padding-block: 10px; margin-top: 8px; }
+.plan-group { padding: 10px 0; border-top: 1px solid var(--line); }
+.plan-course { margin-bottom: 4px; }
+.plan-item { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 8px 12px; margin: 6px 0; border-radius: 12px; background: var(--accent-soft); color: var(--text); font-size: 15px; }
+.plan-item .meta { flex: none; white-space: nowrap; }
+.plan-opt { display: block; font-size: 13px; color: var(--muted); text-decoration: underline; margin: 2px 12px; }
+.plan-day { padding: 8px 0; border-top: 1px solid var(--line); }
+.plan-sum { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--line); }
+.ok-note { background: var(--gold-soft); border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 15px; }
