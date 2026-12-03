@@ -657,3 +657,18 @@ mark.hl { background: rgba(250, 204, 21, .5); color: inherit; border-radius: 3px
 :root[data-design="ward"] .cd-card { background: linear-gradient(135deg, #8c2f50, #c4587c); color: #fff; }
 :root[data-design="ward"] .c2:not(.soon2) { border: 1px solid var(--line); }
 :root[data-design="ward"] .signature { background: radial-gradient(100% 120% at 50% 0%, rgba(255, 255, 255, .22), transparent 60%), linear-gradient(135deg, #7a2744, #b4476b); }
+
+/* الاختبار الشامل وتقرير نقاط الضعف وزر الإبلاغ */
+a.btn { display: inline-block; text-decoration: none; }
+.report { font-size: 13px; color: var(--muted); text-decoration: underline; margin-inline-start: 8px; white-space: nowrap; }
+.exam-bar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 58px); z-index: 3; display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; margin: 0 0 10px; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
+.exam-bar b { font-size: 20px; color: var(--accent); }
+.exam-bar .meta { margin-inline-start: auto; }
+.exam-bar.low b { color: var(--bad); }
+.weak-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.weak-row:first-of-type { margin-top: 8px; }
+.weak-head { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+.weak-head b { flex: none; color: var(--bad); font-variant-numeric: tabular-nums; }
+.weak-row .bar { margin: 6px 0 8px; }
+.weak-link { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text); font-size: 15px; }
+.weak-link b { color: var(--bad); font-variant-numeric: tabular-nums; }

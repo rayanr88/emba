@@ -459,6 +459,12 @@
               h('strong', null, 'مراجعة سريعة'),
               h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من كل المقرر في مكان واحد`))));
       })() : null,
+      (c.lectures || []).length ? h('a', { class: 'c2 quick-card', style: '--ic:#3730a3', href: '#e-' + c.code },
+        h('span', { class: 'c2-row' },
+          h('span', { class: 'c2-ico' }, icon('clock')),
+          h('span', { class: 'c2-body' },
+            h('strong', null, 'اختبار شامل'),
+            h('span', { class: 'meta' }, `${count(c.lectures.reduce((s, l) => s + (l.questions || []).length, 0), 'سؤال')} من كل المقرر، بمؤقت وتقرير بنقاط ضعفك`)))) : null,
       (c.lectures || []).length ? lectureList(c.lectures) : h('p', { class: 'sub' }, 'لم يُضف محتوى لهذا المقرر بعد.'),
     );
   }
@@ -1162,14 +1168,28 @@
     );
   }
 
-  function quizRun(box, items, list, label) {
+  // رابط "أبلغ عن خطأ": رسالة جاهزة تصل لمعدّ المنصة، ورقمه لا يظهر في الصفحة
+  function reportLink(l, what, text, pages) {
+    const w = DATA.site && DATA.site.whatsapp;
+    if (!w) return null;
+    const c = findCourse(l.course);
+    const msg = ['ملاحظة على EMBA Academy', `المقرر: ${c ? c.name : l.course}`, `${unitLabel(l)} ${l.number}`,
+      `${what}${pages && pages.length ? ' · شريحة ' + pageText(pages) : ''}`, `"${String(text).slice(0, 110)}"`, 'ملاحظتي:'].join('\n');
+    return h('a', { class: 'report', href: 'https://wa.me/' + String(w).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'أبلغ عن خطأ');
+  }
+
+  const fmtTime = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  // opts: { seconds } مؤقت بالثواني · { onDone(pct, total, timedOut) } عند الانتهاء
+  function quizRun(box, items, list, label, opts = {}) {
     const answers = new Map();
+    let graded = false, timer = null;
     const blocks = items.map((it, n) => {
       const q = it.q;
-      const opts = q.type === 'tf'
+      const opts2 = q.type === 'tf'
         ? [{ t: 'صح', v: true }, { t: 'خطأ', v: false }]
         : shuffle(q.options.map((t, i) => ({ t, v: i })));
-      const buttons = opts.map(o => h('button', {
+      const buttons = opts2.map(o => h('button', {
         class: 'opt', type: 'button',
         onclick: e => {
           answers.set(n, o.v);
@@ -1178,7 +1198,7 @@
           counter.textContent = `أجبت عن ${answers.size} من ${items.length}`;
         },
       }, o.t));
-      buttons.forEach((b, i) => { b._v = opts[i].v; });
+      buttons.forEach((b, i) => { b._v = opts2[i].v; });
       const block = h('div', { class: 'card q' }, h('div', { class: 'num' }, `السؤال ${n + 1}`), h('div', null, q.q), buttons);
       return { it, buttons, block };
     });
@@ -1191,17 +1211,37 @@
         counter.textContent = `بقي ${count(items.length - answers.size, 'سؤال')} بلا إجابة وستُحسب خطأ. اضغط "إنهاء" مرة أخرى للتأكيد.`;
         return;
       }
-      grade();
+      grade(false);
     } }, 'إنهاء وعرض النتيجة');
-    box.replaceChildren(...blocks.map(b => b.block), h('div', { class: 'row' }, finish, counter));
+
+    let bar = null;
+    if (opts.seconds) {
+      const deadline = Date.now() + opts.seconds * 1000;
+      const left = h('b', { dir: 'ltr' }, fmtTime(opts.seconds));
+      bar = h('div', { class: 'exam-bar' }, h('span', null, 'الوقت المتبقي'), left,
+        h('span', { class: 'meta' }, `${items.length} سؤالًا`));
+      timer = setInterval(() => {
+        if (!bar.isConnected) { clearInterval(timer); return; } // غادر الطالب الصفحة
+        const r = (deadline - Date.now()) / 1000;
+        left.textContent = fmtTime(r);
+        bar.classList.toggle('low', r <= 60);
+        if (r <= 0) grade(true);
+      }, 500);
+    }
+    box.replaceChildren(...[bar, ...blocks.map(b => b.block), h('div', { class: 'row' }, finish, counter)].filter(Boolean));
     window.scrollTo(0, box.offsetTop - 80);
 
-    function grade() {
+    function grade(timedOut) {
+      if (graded) return;
+      graded = true; clearInterval(timer);
       let right = 0;
+      const byLec = new Map();
       blocks.forEach(({ it, buttons, block }, n) => {
         const q = it.q, given = answers.has(n) ? answers.get(n) : undefined;
         const ok = given === q.answer;
         if (ok) right++;
+        const row = byLec.get(it.l.id) || { l: it.l, right: 0, total: 0 };
+        row.total++; if (ok) row.right++; byLec.set(it.l.id, row);
         const k = qKey(it.l, q), r = P.q[k] || { right: 0, wrong: 0 };
         r.last = ok; r.at = Date.now(); ok ? r.right++ : r.wrong++;
         P.q[k] = r;
@@ -1213,20 +1253,35 @@
         block.append(h('div', { class: 'explain' },
           h('strong', { class: ok ? 'ok' : 'no' }, ok ? 'إجابة صحيحة. ' : (given === undefined ? 'لم تُجب. ' : 'إجابة خاطئة. ')),
           q.explanation, src(q.pages, q.tutor),
-          list.length > 1 ? h('span', { class: 'src' }, unitLabel(it.l) + ' ' + it.l.number) : null));
+          list.length > 1 ? h('span', { class: 'src' }, unitLabel(it.l) + ' ' + it.l.number) : null,
+          reportLink(it.l, `سؤال ${q.id}`, q.q, q.pages)));
       });
-      save(); markStudy();
       const pct = Math.round(right / items.length * 100);
+      if (opts.onDone) opts.onDone(pct, items.length, timedOut);
+      save(); markStudy();
       const cheer = pct >= 90 ? 'أداء استثنائي! أنت جاهز 🏆' : pct >= 75 ? 'ممتاز! استمر على هذا المستوى 🔥'
         : pct >= 50 ? 'جيد، وتقدر تكون أفضل 💪' : 'بداية الطريق… راجع المحتوى وارجع أقوى 🌱';
       const ring = h('div', { class: 'ring', style: '--p:0' }), num = h('div', { class: 'score' }, '0');
       ring.append(h('div', null, num));
+      // أين أخطأت؟ للاختبارات التي تشمل أكثر من محاضرة، مرتبة من الأضعف
+      if (list.length > 1) {
+        const weak = [...byLec.values()].filter(r => r.right < r.total).sort((a, b) => a.right / a.total - b.right / b.total);
+        box.prepend(weak.length ? h('div', { class: 'card weak' }, h('strong', null, 'أين أخطأت؟ من الأضعف'),
+          weak.map(r => h('div', { class: 'weak-row' },
+            h('div', { class: 'weak-head' }, h('span', null, `${unitLabel(r.l)} ${r.l.number}: ${r.l.title}`), h('b', null, `${r.right} من ${r.total}`)),
+            h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(r.right / r.total * 100)}%` })),
+            h('div', { class: 'row' },
+              h('button', { class: 'btn ghost', onclick: () => quizRun(box, shuffle((r.l.questions || []).map(q => ({ l: r.l, q }))), [r.l], `${unitLabel(r.l)} ${r.l.number}`) }, 'اختبرني فيها'),
+              h('a', { class: 'btn ghost', href: `#l-${r.l.id}-summary` }, 'راجع محتواها')))))
+          : h('div', { class: 'card' }, 'لا توجد محاضرة ضعيفة في هذا الاختبار. أحسنت.'));
+      }
       box.prepend(h('div', { class: 'card result' },
         ring,
-        h('div', { class: 'cheer' }, cheer),
+        h('div', { class: 'cheer' }, timedOut ? 'انتهى الوقت. ' + cheer : cheer),
         h('div', { class: 'meta' }, `${right} من ${items.length} · الأسئلة الخاطئة محفوظة لتراجعها لاحقًا إن أردت.`),
         h('div', { class: 'row', style: 'margin-top:10px;justify-content:center' },
-          h('button', { class: 'btn gold', onclick: () => quizSetup(box, list, label) }, 'اختبار جديد'))));
+          opts.again ? h('button', { class: 'btn gold', onclick: opts.again }, 'اختبار جديد')
+            : h('button', { class: 'btn gold', onclick: () => quizSetup(box, list, label) }, 'اختبار جديد'))));
       countUp(num, pct, 1100, v => v + '%');
       if (calm) ring.style.setProperty('--p', pct);
       else {
@@ -1234,9 +1289,60 @@
         (function grow(t) { const k = Math.min(1, (t - t0) / 1100); ring.style.setProperty('--p', pct * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(grow); })(t0);
       }
       if (pct >= 80) setTimeout(confetti, 600);
-      finish.remove(); counter.remove();
+      finish.remove(); counter.remove(); if (bar) bar.remove();
       window.scrollTo(0, box.offsetTop - 80);
     }
+  }
+
+  // ---------- الاختبار الشامل لكل مقرر ----------
+  const EXAM_SEC_PER_Q = 60;
+  function sampleExam(c, n) { // أسئلة موزعة على كل المحاضرات بالتساوي تقريبًا
+    const pools = c.lectures.map(l => shuffle((l.questions || []).map(q => ({ l, q }))));
+    const out = [];
+    for (let i = 0; out.length < n && pools.some(p => p.length); i++) { const p = pools[i % pools.length]; if (p.length) out.push(p.shift()); }
+    return shuffle(out);
+  }
+  function viewExam(code) {
+    const c = findCourse(code);
+    if (!c || !(c.lectures || []).length) return viewHome();
+    const total = c.lectures.reduce((s, l) => s + (l.questions || []).length, 0);
+    const sizes = [20, 30, 50].filter(n => n < total).concat([total]);
+    let n = sizes.includes(30) ? 30 : sizes[0], timed = true;
+    const hist = ((P.e || {})[code] || []).slice(-5);
+    // أضعف المحاضرات حسب كل ما أجاب عنه الطالب سابقًا (بعد 3 إجابات على الأقل)
+    const weak = c.lectures.map(l => {
+      let r = 0, w = 0;
+      (l.questions || []).forEach(q => { const x = P.q[qKey(l, q)]; if (x) { r += x.right || 0; w += x.wrong || 0; } });
+      return { l, n: r + w, pct: r + w ? Math.round(r / (r + w) * 100) : 0 };
+    }).filter(x => x.n >= 3 && x.pct < 75).sort((a, b) => a.pct - b.pct).slice(0, 3);
+    const box = h('div');
+    const chips = h('div', { class: 'row' });
+    const note = h('p', { class: 'meta' });
+    function paint() {
+      chips.replaceChildren(...sizes.map(s => h('button', { type: 'button', class: s === n ? 'btn' : 'btn ghost', onclick: () => { n = s; paint(); } }, s === total ? `كل الأسئلة (${s})` : `${s} سؤالًا`)),
+        h('button', { type: 'button', class: timed ? 'btn gold' : 'btn ghost', onclick: () => { timed = !timed; paint(); } }, timed ? 'بمؤقت' : 'بدون مؤقت'));
+      note.textContent = timed ? `المدة ${Math.ceil(n * EXAM_SEC_PER_Q / 60)} دقيقة، بمعدل دقيقة للسؤال. عند انتهائها تُسلَّم إجاباتك تلقائيًا.` : 'تدرب براحتك بلا مؤقت.';
+    }
+    function start() {
+      const run = () => quizRun(box, sampleExam(c, n), c.lectures, 'اختبار شامل', {
+        seconds: timed ? n * EXAM_SEC_PER_Q : 0, again: () => viewExam(code),
+        onDone: pct => { P.e = P.e || {}; (P.e[code] = P.e[code] || []).push({ t: Date.now(), pct, n }); P.e[code] = P.e[code].slice(-20); },
+      });
+      run();
+    }
+    paint();
+    render(
+      h('a', { href: '#c-' + code, class: 'back' }, '→ ' + c.name),
+      h('h1', null, 'اختبار شامل'),
+      h('p', { class: 'sub' }, `أسئلة من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : c.unit_label === 'الفصل' ? 'فصول' : 'وحدات'} ${c.name}، موزعة بينها، والإجابات تظهر بعد الإنهاء.`),
+      box.appendChild(h('div', { class: 'card' },
+        h('p', null, 'كم سؤالًا؟'), chips, note,
+        h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: start }, 'ابدأ الاختبار')))) && box,
+      hist.length ? h('div', { class: 'card' }, h('strong', null, 'آخر نتائجك'),
+        h('p', { class: 'meta' }, hist.map(x => `${x.pct}%`).join(' · '), ' (من الأقدم إلى الأحدث)')) : null,
+      weak.length ? h('div', { class: 'card' }, h('strong', null, 'أضعف محاضراتك حسب إجاباتك السابقة'),
+        weak.map(x => h('a', { class: 'weak-link', href: `#l-${x.l.id}-quiz` }, `${unitLabel(x.l)} ${x.l.number}: ${x.l.title}`, h('b', null, ` ${x.pct}%`)))) : null,
+    );
   }
 
   // ---------- البطاقات ----------
@@ -1279,7 +1385,7 @@
         flipped = true;
         const show = () => {
           face.classList.add('backside');
-          face.replaceChildren(h('div', { class: 'side' }, it.c.front), h('div', { class: 'back' }, it.c.back), h('div', null, src(it.c.pages, it.c.tutor)));
+          face.replaceChildren(h('div', { class: 'side' }, it.c.front), h('div', { class: 'back' }, it.c.back), h('div', null, src(it.c.pages, it.c.tutor), reportLink(it.l, `بطاقة ${it.i + 1}`, it.c.front, it.c.pages)));
           face.classList.remove('turn');
           actions.append(
             h('button', { class: 'btn ghost', onclick: () => rate(it, false) }, 'لم أتذكرها'),
@@ -1289,7 +1395,7 @@
         face.classList.add('turn');
         setTimeout(show, 250);
       };
-      face.addEventListener('click', flip);
+      face.addEventListener('click', e => { if (e.target.closest && e.target.closest('a')) return; flip(); });
       face.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
       box.replaceChildren(
         h('div', { class: 'progress' }, h('div', { style: `width:${Math.round(done / total * 100)}%` })),
@@ -1340,14 +1446,14 @@
     ['📚', 'اختر المقرر', 'افتح المقرر ثم المحاضرة. وفي صفحة المقرر "مراجعة سريعة" تجمع التعريفات والقوانين.'],
     ['📘', 'المقرر', 'محتوى المحاضرة من شرائح المحاضر، ورقم الشريحة بجانب كل فكرة لتتحقق منها.'],
     ['✍️', 'ملخصات إضافية', 'متوفرة للاقتصاد الإداري والأساليب الكمية فقط، في قسم منفصل داخل صفحة المقرر. المرجع الأساسي يبقى شرائح المحاضر.'],
-    ['📝', 'اختبار', 'اختر 10 أسئلة أو كل الأسئلة. تظهر الإجابات وشرحها بعد إنهاء الاختبار.'],
+    ['📝', 'اختبار', 'اختر 10 أسئلة أو كل الأسئلة. تظهر الإجابات وشرحها بعد الإنهاء. وفي صفحة المقرر «اختبار شامل» بمؤقت من كل الفصول، ثم تقرير بأضعف محاضراتك.'],
     ['🃏', 'البطاقات', 'اضغط البطاقة لتقلبها، ثم اختر "تذكرتها" أو "لم أتذكرها".'],
     ['🔁', 'المراجعة', 'من أعلى الصفحة: الأسئلة التي أخطأت فيها، والبطاقات التي حان موعد مراجعتها.'],
     ['🖍️', 'ظلّل واكتب', 'حدّد أي نص في المحتوى ثم اضغط "ظلّل". وزر "علّم" يفتح القلم والماركر والممحاة، واضغط "تم" للخروج.'],
     ['🔎', 'البحث', 'زر العدسة أعلى الصفحة يبحث في كل المقررات.'],
     ['🎨', 'التصميم', 'غيّر الألوان من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي، خزامى، ورد.'],
     ['🔒', 'تقدمك', 'بدون تسجيل. يُحفظ تقدمك وتظليلك في متصفح جهازك فقط، ولا ينتقل لجهاز آخر.'],
-    ['💬', 'ملاحظاتك', 'وجدت خطأ أو عندك إضافة؟ استخدم "اضغط للتواصل" أسفل الصفحة.'],
+    ['💬', 'ملاحظاتك', 'وجدت خطأ؟ اضغط «أبلغ عن خطأ» تحت السؤال أو البطاقة، فتصلني رسالة جاهزة. ولأي ملاحظة أخرى استخدم «اضغط للتواصل» أسفل الصفحة.'],
   ];
   function viewHelp() {
     render(
@@ -1370,6 +1476,7 @@
     if ((m = hash.match(/^r-(.+?)(?:-(all|def|formula))?$/))) return viewQuick(m[1], m[2]);
     if (hash === 'review') return viewReview();
     if (hash === 'help') return viewHelp();
+    if ((m = hash.match(/^e-(.+)$/))) return viewExam(m[1]);
     if (hash === 'exams') return viewExams();
     return viewHome();
   }
