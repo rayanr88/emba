@@ -694,3 +694,10 @@ html[data-fs="2"] body { font-size: 21px; }
 .plan-day { padding: 8px 0; border-top: 1px solid var(--line); }
 .plan-sum { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--line); }
 .ok-note { background: var(--gold-soft); border-radius: 10px; padding: 8px 12px; margin: 6px 0; font-size: 15px; }
+
+/* الشعار الجديد: نسخة داكنة للخلفيات الفاتحة ونسخة فاتحة للتصميم الليلي */
+.topbar .brand img.wm { width: auto; height: 22px; }
+.topbar .brand img.wm-light { display: none; }
+:root[data-theme="dark"] .topbar .brand img.wm-ink, :root[data-design="night"] .topbar .brand img.wm-ink { display: none; }
+:root[data-theme="dark"] .topbar .brand img.wm-light, :root[data-design="night"] .topbar .brand img.wm-light { display: block; }
+@media (max-width: 380px) { .topbar .brand img.wm { height: 18px; } }
