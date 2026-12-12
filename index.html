@@ -4,24 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- PAGE-START -->
-  <title>EMBA Academy</title>
+  <title>EMBA Hub</title>
   <meta name="claude:viewport-fit-sides" content="cover">
-  <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta property="og:title" content="EMBA Academy">
-  <meta property="og:description" content="حيث يلتقي العلم بالطموح">
+  <meta property="og:title" content="EMBA Hub">
+  <meta property="og:description" content="مساحة معرفية لطلاب ماجستير إدارة الأعمال التنفيذي">
   <meta property="og:image" content="https://rayanr88.github.io/emba/icon-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Aref+Ruqaa:wght@700&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
-  <link rel="stylesheet" href="style.css?v=202612031810">
+  <link rel="stylesheet" href="style.css?v=202612121143">
 </head>
 <body>
   <div class="page" dir="rtl" lang="ar">
     <header class="topbar">
-      <a href="#home" class="brand"><img src="logo.svg" alt="" width="40" height="40"><span class="en">EMBA Academy</span></a>
+      <a href="#home" class="brand" aria-label="EMBA Hub"><img class="wm wm-ink" src="logo-wordmark.png" alt="EMBA Hub" width="127" height="20"><img class="wm wm-light" src="logo-wordmark-light.png" alt="" width="131" height="20"></a>
       <nav>
         <button id="search-open" type="button" class="icon-btn" aria-label="بحث"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
         <a href="#review">المراجعة</a>
@@ -31,7 +30,7 @@
     <div id="search" class="search-panel" hidden>
       <div class="search-box">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="search-input" type="search" placeholder="ابحث: أبعاد التمكين، منحنى الإنتاج…" aria-label="اكتب كلمة البحث" autocomplete="off">
+        <input id="search-input" type="search" placeholder="ابحث في جميع المقررات…" aria-label="اكتب كلمة البحث" autocomplete="off">
         <button id="search-close" type="button" class="icon-btn" aria-label="إغلاق البحث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div id="search-results" class="search-results" aria-live="polite"></div>
@@ -39,20 +38,20 @@
     <main id="app"></main>
     <footer class="foot">
       <div class="notice">
-        <div class="pillar"><span class="ico">🤝</span><p><strong>مبادرة مستقلة بجهد شخصي</strong>، غير تابعة رسميًا لأي جهة تعليمية، لتيسير المذاكرة وتعزيز المشاركة المعرفية بين الزملاء.</p></div>
-        <div class="pillar"><span class="ico">📑</span><p><strong>المحتوى من شرائح المحاضرين</strong>، ورقم الشريحة بجانب كل فكرة للتحقق. وقد يحتمل السهو والخطأ، فأبلغنا إن وجدت شيئًا.</p></div>
-        <div class="pillar"><span class="ico">💬</span><p><strong>شاركنا ملاحظاتك.</strong> تصحيحاتك وملخصاتك وأسئلتك التدريبية تثري المحتوى. <span id="contact"></span></p></div>
+        <div class="pillar"><span class="ico">🤝</span><p><strong>عن المبادرة</strong><br>مبادرة مستقلة بين طلاب ماجستير إدارة الأعمال التنفيذي نشأت لتيسير المذاكرة وتبادل المعرفة ولا تتبع رسميًا أي جهة تعليمية.</p></div>
+        <div class="pillar"><span class="ico">📑</span><p><strong>المحتوى العلمي</strong><br>أُعدّ المحتوى بالاستناد إلى شرائح المحاضرين مع الإشارة إلى أرقام الشرائح لتسهيل الرجوع إليها. وقد يقع منا السهو فنقدّر لكم التنبيه والتصحيح.</p></div>
+        <div class="pillar"><span class="ico">💬</span><p><strong>شاركنا</strong><br>فكرة تضيفها أو ملخص تشاركه أو خطأ تستدركه قد ينفع زميلًا لك. <span id="contact"></span></p></div>
       </div>
       <div class="signature">
-        <div class="made">أُعدّ لطموحٍ مشترك</div>
+        <div class="made" id="foot-quote"></div>
         <span class="sig">ريان</span>
         <div class="by"><span>Rayan</span></div>
       </div>
-      <p class="copy">© <bdi>2026</bdi> ريان · التصميم والإعداد. جميع الحقوق محفوظة، والمادة العلمية لأصحابها.</p>
+      <p class="copy">ريان · التصميم والإعداد<br>جميع الحقوق محفوظة والمادة العلمية لأصحابها.</p>
     </footer>
   </div>
-  <script src="data.js?v=202612031810"></script>
-  <script src="app.js?v=202612031810"></script>
+  <script src="data.js?v=202612121143"></script>
+  <script src="app.js?v=202612121143"></script>
   <!-- إحصائيات الزوار (لوحة خاصة بمعدّ المنصة): https://emba-academy.goatcounter.com -->
   <script data-goatcounter="https://emba-academy.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <!-- PAGE-END -->
