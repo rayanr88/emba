@@ -697,6 +697,7 @@ html[data-fs="2"] body { font-size: 21px; }
 
 /* الشعار الجديد: نسخة داكنة للخلفيات الفاتحة ونسخة فاتحة للتصميم الليلي */
 .topbar .brand img.wm { width: auto; height: 22px; }
+@media (max-width: 560px) { .topbar .brand img.wm { height: 16px; } }
 .topbar .brand img.wm-light { display: none; }
 :root[data-theme="dark"] .topbar .brand img.wm-ink, :root[data-design="night"] .topbar .brand img.wm-ink { display: none; }
 :root[data-theme="dark"] .topbar .brand img.wm-light, :root[data-design="night"] .topbar .brand img.wm-light { display: block; }
