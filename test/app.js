@@ -144,13 +144,68 @@
   }
 
   const QUOTES = [
-    'كل سؤال تحله اليوم خطوة أقرب للتميز.',
-    'التميز ليس صدفة، بل عادة تتكرر كل يوم.',
-    'ساعة مراجعة يوميًا، في أي وقت ومن أي مكان، تصنع الفرق يوم الاختبار.',
-    'ابدأ بمحاضرة واحدة… والباقي يلحق.',
-    'افهم، اختبر نفسك، ثم راجع. هذه هي المذاكرة الذكية.',
-    'القائد يتعلم كل يوم، وأنت اليوم على الطريق.',
+    'ما تقرؤه اليوم قد يغيّر قرارًا تتخذه غدًا.',
+    'بين مسؤوليات العمل وطموح الدراسة، لك هنا مساحة.',
+    'أجمل ما في المعرفة أن نتشاركها.',
+    'بعض ما نتعلمه اليوم سنفهم قيمته بعد سنوات.',
+    'لعل فكرة تقرؤها اليوم تختصر عليك طريقًا طويلًا.',
+    'لا بأس أن تمضي على مهل، ما دمت تمضي.',
+    'لكل منا مشاغله، ويجمعنا طموح واحد.',
+    'في زحام يومك، يكفي أن تمنح المعرفة بعض الوقت.',
+    'ما نكتسبه من هذه الرحلة أبقى من درجاتها.',
+    'نعود إلى مقاعد الدراسة وفي جعبتنا من التجارب ما يثريها.',
+    'للمعرفة أثر يتجاوز قاعة المحاضرة.',
+    'من أجمل مكاسب هذه الرحلة من نشاركهم إياها.',
+    'قد تبدأ الفكرة في محاضرة، وتنتهي بقرار يصنع فرقًا.',
+    'كلما اتسعت معرفتنا، اتسعت أمامنا الخيارات.',
+    'للخبرة أن تعلّمنا، وللعلم أن يعيد ترتيب خبراتنا.',
+    'نقرأ الفكرة نفسها، ويرى كل منا فيها شيئًا مختلفًا.',
+    'أحيانًا تكفينا فكرة واحدة لنرى الأمور من زاوية أخرى.',
+    'ما بين المحاضرة والتطبيق تبدأ متعة التعلم.',
+    'جميل أن نجد في يوم مزدحم وقتًا لأنفسنا ولما نطمح إليه.',
+    'سنوات الدراسة تمضي، ويبقى ما أضافته إلينا.',
   ];
+  const FOOT_QUOTES = [
+    'لطموحٍ يجمعنا.',
+    'لعلّ في هذا الجهد ما ينفعنا جميعًا.',
+    'نتشارك المعرفة، ويجمعنا الطموح.',
+    'وما أجمل أن نبلغ غاياتنا معًا.',
+    'للمعرفة جمالٌ يزداد حين نتشاركها.',
+    'عسى أن يكون لنا في هذه الرحلة أثرٌ طيب.',
+    'بعض الرحلات تزداد جمالًا بمن نرافق.',
+    'يجمعنا اليوم طلب العلم، وغدًا ثماره.',
+    'ما نتشاركه من علمٍ يبقى أثره.',
+    'ولعلّ أجمل ما في الرحلة أن نمضيها معًا.',
+    'ما أجمل أن يكون لنا في نجاح بعضنا نصيب.',
+    'يبقى من العلم ما نفع، ومن الرفقة ما طاب.',
+    'لعلّ ما نتشاركه اليوم يثمر غدًا.',
+    'في كل معرفة نتشاركها أثرٌ يمتد.',
+    'جمعنا الطموح، وألفت بيننا الرحلة.',
+  ];
+  // عبارة متغيرة: تثبت طوال الجلسة (sessionStorage)، وتتغير عند كل زيارة جديدة دون تكرار
+  // حتى تُستعرض المجموعة كلها (localStorage). كل مجموعة بمفتاح مستقل، وتعمل دون تخزين عند تعذره.
+  const phraseMemo = {};
+  function pickPhrase(name, list) {
+    if (phraseMemo[name]) return phraseMemo[name];
+    return (phraseMemo[name] = pickPhraseNew(name, list));
+  }
+  function pickPhraseNew(name, list) {
+    const cur = 'emba-ph-' + name, seen = 'emba-phs-' + name;
+    try {
+      const s = sessionStorage.getItem(cur);
+      if (s !== null && list[+s]) return list[+s];
+    } catch (e) { /* */ }
+    let used = [];
+    try { used = JSON.parse(localStorage.getItem(seen) || '[]').filter(i => i >= 0 && i < list.length); } catch (e) { used = []; }
+    const last = used.length ? used[used.length - 1] : -1;
+    if (used.length >= list.length) used = last >= 0 ? [last] : [];
+    let pool = list.map((_, i) => i).filter(i => !used.includes(i));
+    if (!pool.length) pool = list.map((_, i) => i);
+    const i = pool[Math.floor(Math.random() * pool.length)];
+    used.push(i);
+    try { localStorage.setItem(seen, JSON.stringify(used)); sessionStorage.setItem(cur, String(i)); } catch (e) { /* */ }
+    return list[i];
+  }
 
   // ---------- البيانات ----------
   const lectures = [];
@@ -222,11 +277,12 @@
     const d = new Date(); d.setDate(d.getDate() + t);
     return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
   }
+  const daysWord = (d, gen) => d === 1 ? 'يوم' : d === 2 ? (gen ? 'يومين' : 'يومان') : d <= 10 ? d + ' أيام' : d + ' يومًا';
   const minsOnly = m => (m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? m + ' دقائق' : m + ' دقيقة');
   const minsText = m => (m >= 60 ? `${Math.floor(m / 60)} ساعة${m % 60 ? ' و' + minsOnly(m % 60) : ''}` : minsOnly(m));
   function planItem(it) {
     if (it.type === 'review') return h('a', { class: 'plan-item', href: '#r-' + it.c.code },
-      h('span', null, h('strong', null, 'مراجعة أخيرة: '), 'المراجعة السريعة لـ' + it.c.name + ' وما فاتك'), h('span', { class: 'meta' }, `نحو ${minsOnly(it.mins)}`));
+      h('span', null, h('strong', null, 'المراجعة النهائية: '), 'المراجعة السريعة لـ' + it.c.name + ' وما تبقى من الأيام السابقة'), h('span', { class: 'meta' }, `نحو ${minsOnly(it.mins)}`));
     const p = lectureProgress(it.l);
     return h('a', { class: 'plan-item', href: `#l-${it.l.id}-summary` },
       h('span', null, `${unitLabel(it.l)} ${it.l.number}: ${it.l.title}`),
@@ -241,32 +297,32 @@
     const plan = buildPlan(), today = plan.days[0] || { items: [], mins: 0, exams: [] }, ro = readingOnly();
     const todayCard = h('div', { class: 'card' },
       h('div', { class: 'read-top' }, h('strong', null, 'اليوم'), h('span', { class: 'meta' }, today.mins ? `إجمالي نحو ${minsText(today.mins)}` : '')),
-      today.exams.length ? h('p', { class: 'ok-note' }, 'اختبار اليوم: ' + today.exams.map(x => x.c.name).join('، ') + '. راجع المراجعة السريعة وبالتوفيق.') : null,
+      today.exams.length ? h('p', { class: 'ok-note' }, 'اليوم موعد اختبارك: ' + today.exams.map(x => x.c.name).join('، ') + '. وفقك الله ويسّر لك.') : null,
       today.items.length ? planGroups(today.items).map(g => h('div', { class: 'plan-group' },
-        h('div', { class: 'plan-course' }, h('strong', null, g.c.name), h('span', { class: 'exam-chip' }, `الاختبار بعد ${g.D === 1 ? 'يوم' : g.D + ' يومًا'}`)),
+        h('div', { class: 'plan-course' }, h('strong', null, g.c.name), h('span', { class: 'exam-chip' }, `الاختبار بعد ${daysWord(g.D, true)}`)),
         g.list.map(planItem),
-        !ro ? g.list.filter(it => it.l).map(it => h('a', { class: 'plan-opt', href: `#l-${it.l.id}-quiz` }, `اختياري: اختبر نفسك في ${unitLabel(it.l)} ${it.l.number}`)) : null))
-        : h('p', { class: 'sub' }, today.exams.length ? '' : 'لا يوجد شيء للقراءة اليوم. أنهيت المقرر أو تبقى لك المراجعة السريعة.'),
-      today.mins > 150 ? h('p', { class: 'meta' }, 'يوم ثقيل. اقرأ ما تستطيع، وتتوزع البقية تلقائيًا على الأيام القادمة.') : null);
+        !ro ? g.list.filter(it => it.l).map(it => h('a', { class: 'plan-opt', href: `#l-${it.l.id}-quiz` }, `اختبر نفسك في ${unitLabel(it.l)} ${it.l.number}`)) : null))
+        : h('p', { class: 'sub' }, today.exams.length ? '' : 'لا قراءة مقررة اليوم. استمتع بوقتك.'),
+      today.mins > 150 ? h('p', { class: 'meta' }, 'جدولك اليوم مزدحم قليلًا. أنجز ما تستطيع وسنعيد توزيع الباقي تلقائيًا.') : null);
     const rest = plan.days.slice(1).filter(d => d.items.length || d.exams.length);
     const totals = plan.courses.map(x => {
       const p = readingTotals(x.c.lectures);
       return h('div', { class: 'plan-sum' }, h('strong', null, x.c.name),
-        h('span', { class: 'meta' }, `${x.D === 0 ? 'اليوم' : 'بعد ' + (x.D === 1 ? 'يوم' : x.D + ' يومًا')} · قرأت ${p.pct}% · المتبقي نحو ${minsText(p.minsLeft)}`));
+        h('span', { class: 'meta' }, `${x.D === 0 ? 'اليوم' : 'بعد ' + daysWord(x.D, true)} · أنهيت ${p.pct}% · المتبقي نحو ${minsText(p.minsLeft)}`));
     });
     render(
-      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
-      h('h1', null, 'خطة القراءة'),
-      h('p', { class: 'sub' }, 'موزعة على أيام ما قبل اختبار كل مقرر، وآخر يوم للمراجعة السريعة. تتحدث تلقائيًا حسب ما تعلّمه "مقروءًا" داخل المحاضرات.'),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: ro ? 'btn' : 'btn ghost', onclick: toggleReadingOnly }, ro ? 'وضع القراءة فقط: مفعّل' : 'وضع القراءة فقط: إيقاف')),
+      h('a', { href: '#home', class: 'back' }, '→ جميع المقررات'),
+      h('h1', null, 'خطة المذاكرة'),
+      h('p', { class: 'sub' }, 'تتوزع قراءاتك على الأيام المتبقية لكل اختبار، مع تخصيص اليوم الأخير للمراجعة. وتتحدث الخطة تلقائيًا بحسب ما تنجزه.'),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: ro ? 'btn' : 'btn ghost', onclick: toggleReadingOnly }, ro ? 'وضع القراءة: مفعّل' : 'وضع القراءة: متوقف')),
       todayCard,
-      rest.length ? h('div', { class: 'card' }, h('strong', null, 'الأيام القادمة'),
+      rest.length ? h('div', { class: 'card' }, h('strong', null, 'الأيام المقبلة'),
         rest.slice(0, 7).map(d => h('div', { class: 'plan-day' },
           h('div', { class: 'plan-course' }, h('strong', null, dayLabel(d.t)), d.mins ? h('span', { class: 'meta' }, `نحو ${minsText(d.mins)}`) : null),
           d.exams.length ? h('p', { class: 'ok-note' }, 'اختبار ' + d.exams.map(x => x.c.name).join('، ')) : null,
           d.items.map(planItem))),
-        rest.length > 7 ? h('p', { class: 'meta' }, 'وتستمر الخطة حتى آخر اختبار.') : null) : null,
-      h('div', { class: 'card' }, h('strong', null, 'تقدمك في كل مقرر'), totals));
+        rest.length > 7 ? h('p', { class: 'meta' }, 'تمتد خطتك حتى آخر اختبار.') : null) : null,
+      h('div', { class: 'card' }, h('strong', null, 'تقدمك في المقررات'), totals));
   }
 
   function wrongQuestions(list) {
@@ -302,14 +358,14 @@
     const [y, m, d] = iso.split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
   }
-  const leftText = days => days === 0 ? 'اليوم' : days === 1 ? 'باقي يوم واحد' : days === 2 ? 'باقي يومان' : `${days} ${days > 10 ? 'يومًا باقيًا' : 'أيام باقية'}`;
+  const leftText = days => days === 0 ? 'اليوم' : days === 1 ? 'تبقى يوم واحد' : days === 2 ? 'تبقى يومان' : `تبقى ${days} ${days > 10 ? 'يومًا' : 'أيام'}`;
   // "متبقي ٢١ يومًا" على بطاقة كل مقرر
   function examChip(code) {
     const e = examList().find(x => x.code === code);
     if (!e) return null;
     const days = daysTo(e.date);
     const text = days < 0 ? 'انتهى الاختبار' : days === 0 ? 'الاختبار اليوم'
-      : 'متبقي ' + (days === 1 ? 'يوم واحد' : days === 2 ? 'يومان' : `${days} ${days > 10 ? 'يومًا' : 'أيام'}`);
+      : 'تبقى ' + (days === 1 ? 'يوم واحد' : days === 2 ? 'يومان' : `${days} ${days > 10 ? 'يومًا' : 'أيام'}`);
     return h('span', { class: 'exam-chip' + (days < 0 ? ' done' : '') }, text);
   }
   function examCountdown() {
@@ -319,7 +375,7 @@
     return h('div', { class: 'cd-card' },
       h('a', { class: 'cd-top', href: '#exams' },
         h('div', null,
-          h('div', { class: 'cd-small' }, `أقرب اختبار نهائي: ${c ? c.name : next.code}`),
+          h('div', { class: 'cd-small' }, `اختبارك القادم: ${c ? c.name : next.code}`),
           h('div', { class: 'cd-big' }, leftText(days)),
           h('div', { class: 'cd-small' }, dateText(next.date))),
         h('span', { class: 'cd-ico' }, icon('calendar'))));
@@ -327,7 +383,7 @@
   function viewExams() {
     const ex = (DATA.site && DATA.site.exams) || {};
     render(
-      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('a', { href: '#home', class: 'back' }, '→ جميع المقررات'),
       h('h1', null, 'جدول الاختبارات النهائية'),
       h('p', { class: 'sub' }, [ex.place, ex.section ? 'الشعبة ' + ex.section : null].filter(Boolean).join(' · ')),
       examList().map(e => {
@@ -339,7 +395,7 @@
           h('div', null, dateText(e.date), ' · ', ex.time),
           h('div', { class: 'meta' }, 'الموافق ', h('bdi', { dir: 'ltr' }, e.hijri), ' هـ · ', e.code));
       }),
-      h('p', { class: 'meta' }, 'الجدول للشعبة المذكورة. تأكد من موعدك في النظام الأكاديمي.'),
+      h('p', { class: 'meta' }, 'المواعيد خاصة بالشعبة الموضحة. يُرجى التأكد من موعد اختبارك عبر النظام الأكاديمي.'),
     );
   }
 
@@ -376,25 +432,17 @@
     const st = streak();
     const ro = readingOnly(), rt = readingTotals();
     const nums = (ro ? [
-      [rt.read, 'أقسام قرأتها', ''],
-      [rt.pct, 'نسبة ما قرأته', '%'],
-      [rt.minsLeft, 'دقيقة قراءة متبقية', ''],
-      [st, 'أيام المذاكرة المتتالية', ''],
+      [rt.read, 'الأقسام المقروءة', ''],
+      [rt.pct, 'تقدمك في القراءة', '%'],
+      [rt.minsLeft, rt.minsLeft === 1 ? 'دقيقة قراءة متبقية' : rt.minsLeft === 2 ? 'دقيقتا قراءة متبقيتان' : rt.minsLeft <= 10 ? 'دقائق القراءة المتبقية' : 'دقيقة قراءة متبقية', ''],
+      [st, 'أيام المواظبة', ''],
     ] : [
-      [answered ? Math.round(rightNow / answered * 100) : 0, 'دقة الإجابات', '%'],
-      [answered, 'الأسئلة المجاب عنها', ''],
-      [mastered, 'البطاقات المتقنة', ''],
-      [st, 'أيام المذاكرة المتتالية', ''],
+      [answered ? Math.round(rightNow / answered * 100) : 0, 'نسبة الإجابات الصحيحة', '%'],
+      [answered, 'أسئلة أجبت عنها', ''],
+      [mastered, 'بطاقات أتقنتها', ''],
+      [st, 'أيام المواظبة', ''],
     ]).map(([v, label, unit]) => { const b = h('b', null, '0'); countUp(b, v, 900, x => x + unit); return h('div', { class: 'stat' }, b, h('span', null, label)); });
-    const quote = h('div', { class: 'quote' }, QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length]);
-    if (!calm) {
-      let qi = 0;
-      const timer = setInterval(() => {
-        if (!quote.isConnected) return clearInterval(timer);
-        quote.style.opacity = 0;
-        setTimeout(() => { qi = (qi + 1) % QUOTES.length; quote.textContent = QUOTES[qi]; quote.style.opacity = 1; }, 500);
-      }, 7000);
-    }
+    const quote = h('div', { class: 'quote' }, pickPhrase('home', QUOTES));
     const level = (DATA.site && DATA.site.level) || 'المستوى الأول';
     const cd = examCountdown();
     if (cd) cd.append(quote); else quote.classList.add('quote-solo');
@@ -424,11 +472,11 @@
       h('div', { class: 'home-main' },
         h('section', { class: 'intro' },
           h('div', { class: 'badge2' }, 'مبادرة لطلاب ' + level),
-          h('h1', null, 'حيث يلتقي العلم بالطموح'),
-          h('p', { class: 'motto2' }, 'تعلّم بذكاء… وتميّز')),
+          h('h1', null, 'يجمعنا الطموح ونمضي معًا'),
+          h('p', { class: 'motto2' }, 'مساحة معرفية لطلاب ماجستير إدارة الأعمال التنفيذي')),
         h('div', { class: 'sec-head' }, h('h2', null, 'مقرراتي'), h('span', { class: 'chips' },
-          h('button', { type: 'button', class: 'help-link', onclick: toggleReadingOnly }, ro ? 'القراءة فقط: مفعّل' : 'القراءة فقط'),
-          h('a', { href: '#help', class: 'help-link' }, 'كيف أستخدم المنصة؟'))),
+          h('button', { type: 'button', class: 'help-link', onclick: toggleReadingOnly }, ro ? 'وضع القراءة: مفعّل' : 'وضع القراءة'),
+          h('a', { href: '#help', class: 'help-link' }, 'تعرّف على المنصة'))),
         (() => { // أكمل من حيث توقفت
           const last = P.rl && findLecture(P.rl.id);
           if (!last || lectureProgress(last).frac >= 1) return null;
@@ -436,13 +484,13 @@
           let next = secs.findIndex((s, i) => i > P.rl.si && !isRead(last, i));
           if (next < 0) next = secs.findIndex((s, i) => !isRead(last, i));
           return h('a', { class: 'c2 continue', style: '--ic:#0f6b52', href: `#l-${last.id}-summary`, onclick: () => { pendingScroll = 'sec-' + next; } },
-            h('span', { class: 'c2-body' }, h('strong', null, 'أكمل القراءة'),
+            h('span', { class: 'c2-body' }, h('strong', null, 'تابع من حيث توقفت'),
               h('span', { class: 'meta' }, `${unitLabel(last)} ${last.number}: ${last.title} · القسم ${next + 1}`)));
         })(),
         // "اقتراح اليوم" مؤجل بطلب المستخدم؛ غيّر false إلى true لإعادته
         false && (wrong || due) ? h('a', { class: 'card link-card suggest', href: '#review' },
-          h('div', { class: 'tag' }, '✦ اقتراح اليوم · اختياري'),
-          h('div', null, [wrong ? `${count(wrong, 'سؤال')} أخطأت فيها سابقًا` : null, due ? `${count(due, 'بطاقة')} حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
+          h('div', { class: 'tag' }, 'نقترح عليك اليوم'),
+          h('div', null, [wrong ? `${count(wrong, 'سؤال')} للمراجعة` : null, due ? `${count(due, 'بطاقة')} حان موعد مراجعتها` : null].filter(Boolean).join('، ')),
         ) : null,
         h('div', { class: 'course-list' }, all.filter(c => c.lectures).map(courseCard)),
         h('div', { class: 'soon-grid' }, all.filter(c => !c.lectures).map(courseCard)),
@@ -453,8 +501,8 @@
           return h('a', { class: 'c2', style: '--ic:#0f6b52', href: '#plan' },
             h('span', { class: 'c2-row' },
               h('span', { class: 'c2-ico' }, icon('calendar')),
-              h('span', { class: 'c2-body' }, h('strong', null, 'خطة القراءة حتى الاختبارات'),
-                h('span', { class: 'meta' }, t.mins ? `اليوم: نحو ${minsText(t.mins)} قراءة` : (t.exams.length ? 'اختبار اليوم، بالتوفيق' : 'لا شيء للقراءة اليوم')))));
+              h('span', { class: 'c2-body' }, h('strong', null, 'خطتك للاستعداد للاختبارات'),
+                h('span', { class: 'meta' }, t.mins ? `اليوم: قراءة نحو ${minsText(t.mins)}` : (t.exams.length ? 'اليوم موعد اختبارك، وفقك الله' : 'لا قراءة مقررة اليوم')))));
         })(),
         h('a', { class: 'c2 exam2', style: '--ic:#3730a3', href: '#exams' },
           h('span', { class: 'c2-row' },
@@ -471,9 +519,9 @@
       h('aside', { class: 'home-side' },
         cd || quote,
         h('div', { class: 'stats2' }, nums),
-        h('p', { class: 'tagline2 about2' }, 'منصة تعليمية تفاعلية لطلاب المستوى الأول في برنامج ماجستير إدارة الأعمال التنفيذي (EMBA)، تجمع محتوى المقررات، والاختبارات التفاعلية، وبطاقات المراجعة، وأدوات متابعة التقدم الدراسي في مكان واحد.'),
-        h('div', { class: 'info2' }, icon('spark'), h('span', null, 'رسوم ومنحنيات تفاعلية تساعدك على الفهم، حرّكها وجرّبها بنفسك داخل المحاضرات.')),
-        h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'جاري العمل على التحسين والتطوير، وإضافة باقي المحاضرات والمواد أولًا بأول.')),
+        h('p', { class: 'tagline2 about2' }, 'انطلقت EMBA Hub من رغبة في أن نجمع ما نحتاج إليه خلال رحلتنا في الماجستير التنفيذي في مكان واحد، وأن نجعل المذاكرة أيسر، والمعرفة أقرب، وتبادل الفائدة بيننا أجمل.'),
+        h('div', { class: 'info2' }, icon('spark'), h('span', null, 'هنا تجد محتوى المقررات وملخصاتها وأسئلتها التدريبية، إلى جانب أدوات تساعدك على الفهم والمراجعة ومتابعة تقدمك. وتتيح لك الرسوم والمنحنيات التفاعلية تجربة المفاهيم وملاحظة أثر تغير القيم بنفسك.')),
+        h('div', { class: 'info2 muted' }, icon('tools'), h('span', null, 'وما زالت المنصة تتطور، وتكتمل بملاحظاتكم ومشاركاتكم.')),
         progressNote(),
         DATA.built ? h('p', { class: 'meta sub' }, 'آخر تحديث للمحتوى: ', h('bdi', { dir: 'ltr' }, DATA.built)) : null),
     ));
@@ -484,15 +532,15 @@
     let armed = false;
     const btn = h('button', { type: 'button', class: 'link', onclick: () => {
       if (!armed) {
-        armed = true; btn.textContent = 'اضغط مرة أخرى للتأكيد: سيُمسح تقدمك';
-        setTimeout(() => { armed = false; btn.textContent = 'مسح تقدمي'; }, 5000);
+        armed = true; btn.textContent = 'سيُحذف تقدمك الدراسي المحفوظ على هذا الجهاز. اضغط مرة أخرى للتأكيد.';
+        setTimeout(() => { armed = false; btn.textContent = 'مسح التقدم'; }, 5000);
         return;
       }
       try { localStorage.removeItem(KEY); localStorage.removeItem(DAYS_KEY); } catch (e) { /* */ }
       P = { q: {}, c: {} };
       route();
-    } }, 'مسح تقدمي');
-    return h('p', { class: 'meta progress-note' }, 'يُحفظ تقدمك الدراسي محليًا في متصفحك. ', btn);
+    } }, 'مسح التقدم');
+    return h('p', { class: 'meta progress-note' }, 'يُحفظ تقدمك تلقائيًا في متصفح هذا الجهاز. ', btn);
   }
 
   // ---------- المراجعة السريعة: التعريفات والقوانين (المعادلات) لكل مقرر ----------
@@ -534,8 +582,8 @@
     });
     render(
       h('a', { href: '#c-' + c.code, class: 'back' }, '→ ' + c.name),
-      h('h1', null, 'مراجعة سريعة'),
-      h('p', { class: 'sub' }, `التعريفات والقوانين (المعادلات) من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : c.unit_label === 'الفصل' ? 'فصول' : 'وحدات'} المقرر في مكان واحد. اضغط أي عنصر لتنتقل إلى موضعه في المقرر.`),
+      h('h1', null, 'المراجعة السريعة'),
+      h('p', { class: 'sub' }, 'جميع تعريفات المقرر وقوانينه ومعادلاته في مكان واحد. اختر أيًا منها للانتقال إلى موضعه في المحتوى.'),
       h('nav', { class: 'tabs' }, KINDS.map(([k, label]) => {
         const n = k === 'all' ? items.length : items.filter(i => i.kind === k).length;
         return h('a', { href: `#r-${c.code}-${k}`, class: k === kind ? 'on' : null }, `${label} (${n})`);
@@ -545,7 +593,7 @@
         g.items.map(i => h('a', { class: 'quick-item ' + i.kind, href: `#l-${i.l.id}-summary`, onclick: () => { pendingScroll = 'sec-' + i.si; } },
           h('span', { class: 'quick-tag' }, tag[i.kind]),
           h('span', { class: 'quick-text' }, rich(i.text)),
-          h('span', { class: 'meta' }, i.heading))))) : h('p', { class: 'sub' }, 'لا توجد عناصر من هذا النوع بعد.'),
+          h('span', { class: 'meta' }, i.heading))))) : h('p', { class: 'sub' }, 'لم يُضف محتوى لهذا القسم بعد.'),
     );
   }
 
@@ -556,9 +604,9 @@
     const ext = part === 'x' && (c.extras || []).length;
     const parts = (c.extras || []).length ? h('nav', { class: 'parts' },
       h('a', { href: '#c-' + c.code, class: ext ? null : 'on' }, h('span', { class: 'p-ico' }, '📘'),
-        h('span', null, h('strong', null, 'محتوى المقرر'), h('small', null, 'من شرائح المحاضر'))),
+        h('span', null, h('strong', null, 'محتوى المقرر'), h('small', null, 'وفق شرائح المحاضر'))),
       h('a', { href: '#x-' + c.code, class: ext ? 'on' : null }, h('span', { class: 'p-ico' }, '✍️'),
-        h('span', null, h('strong', null, 'ملخصات إضافية'), h('small', null, 'ملخصات مساندة للمذاكرة')))) : null;
+        h('span', null, h('strong', null, 'ملخصات إضافية'), h('small', null, 'ملخصات إضافية')))) : null;
     const lectureList = list => list.map((l, i) => {
       const total = (l.questions || []).length;
       const answered = (l.questions || []).filter(q => P.q[qKey(l, q)]).length;
@@ -573,15 +621,15 @@
       );
     });
     if (ext) return render(
-      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('a', { href: '#home', class: 'back' }, '→ جميع المقررات'),
       h('h1', null, c.name),
       h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
       parts,
-      h('div', { class: 'ext-note' }, 'ملخصات مساندة للمحاضرات، منفصلة عن محتوى المقرر. المرجع الأساسي يبقى شرائح المحاضر.'),
+      h('div', { class: 'ext-note' }, 'ملخصات إضافية تساعدك على المراجعة، وتبقى شرائح المحاضر المرجع الأساسي للمقرر.'),
       lectureList(c.extras),
     );
     render(
-      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
+      h('a', { href: '#home', class: 'back' }, '→ جميع المقررات'),
       h('h1', null, c.name),
       h('p', { class: 'sub' }, [c.code, c.level].filter(Boolean).join(' · ')),
       parts,
@@ -591,15 +639,15 @@
           h('span', { class: 'c2-row' },
             h('span', { class: 'c2-ico' }, icon('spark')),
             h('span', { class: 'c2-body' },
-              h('strong', null, 'مراجعة سريعة'),
-              h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من كل المقرر في مكان واحد`))));
+              h('strong', null, 'المراجعة السريعة'),
+              h('span', { class: 'meta' }, `${count(n('def'), 'تعريف')} · ${count(n('formula'), 'قانون')}، من جميع موضوعات المقرر`))));
       })() : null,
       (c.lectures || []).length && !readingOnly() ? h('a', { class: 'c2 quick-card', style: '--ic:#3730a3', href: '#e-' + c.code },
         h('span', { class: 'c2-row' },
           h('span', { class: 'c2-ico' }, icon('clock')),
           h('span', { class: 'c2-body' },
             h('strong', null, 'اختبار شامل'),
-            h('span', { class: 'meta' }, `${count(c.lectures.reduce((s, l) => s + (l.questions || []).length, 0), 'سؤال')} من كل المقرر، بمؤقت وتقرير بنقاط ضعفك`)))) : null,
+            h('span', { class: 'meta' }, `${count(c.lectures.reduce((s, l) => s + (l.questions || []).length, 0), 'سؤال')} من جميع موضوعات المقرر، مع إمكانية تحديد الوقت وتقرير يوضح أداءك`)))) : null,
       (c.lectures || []).length ? lectureList(c.lectures) : h('p', { class: 'sub' }, 'لم يُضف محتوى لهذا المقرر بعد.'),
     );
   }
@@ -616,7 +664,7 @@
     render(
       h('a', { href: (l.tutor ? '#x-' : '#c-') + l.course, class: 'back' }, '→ ' + (c ? c.name : 'المقرر') + (l.tutor ? ' · ملخصات إضافية' : '')),
       h('h1', null, `${unitLabel(l)} ${l.number}: ${l.title}`),
-      l.tutor ? h('div', { class: 'ext-note' }, '✍️ ملخص إضافي مساند، وليس من شرائح المحاضر. أرقام الصفحات تشير لصفحات الملخص.') : null,
+      l.tutor ? h('div', { class: 'ext-note' }, 'هذا ملخص إضافي، وتشير أرقام الصفحات إلى صفحات الملخص نفسه.') : null,
       l.title_en ? h('p', { class: 'sub', dir: 'ltr', style: 'text-align:right' }, l.title_en) : null,
       // محتوى الدكتور = "المقرر"، وملخص المعلم = "الملخص"
       h('nav', { class: 'tabs' }, tabs.map(([k, label]) => h('a', { href: `#l-${l.id}-${k}`, class: k === tab ? 'on' : null },
@@ -641,16 +689,16 @@
     };
     function repaint() {
       const p = lectureProgress(l), mins = remainingMinutes(l);
-      box.querySelectorAll('.read-btn').forEach(b => { const on = isRead(l, +b.dataset.si); b.classList.toggle('on', on); b.textContent = on ? 'مقروء ✓' : 'علّمه كمقروء'; });
+      box.querySelectorAll('.read-btn').forEach(b => { const on = isRead(l, +b.dataset.si); b.classList.toggle('on', on); b.textContent = on ? 'تمت القراءة ✓' : 'أنهيت القراءة'; });
       const first = (l.summary || []).findIndex((s, si) => !isRead(l, si));
       bar.replaceChildren(
-        h('div', { class: 'read-top' }, h('strong', null, 'تقدم القراءة'),
+        h('div', { class: 'read-top' }, h('strong', null, 'تقدمك في القراءة'),
           h('span', { class: 'meta' }, `${p.read} من ${p.total} · ` + (first < 0 ? 'أنهيتها' : `المتبقي نحو ${minsOnly(mins)}`))),
         h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(p.frac * 100)}%` })),
         h('div', { class: 'row' },
-          first >= 0 && p.read ? h('button', { type: 'button', class: 'btn', onclick: () => jump(first) }, 'أكمل القراءة') : null,
-          first >= 0 ? h('button', { type: 'button', class: 'btn ghost', onclick: () => setAll(true) }, 'علّم الكل كمقروء')
-            : h('button', { type: 'button', class: 'btn ghost', onclick: () => setAll(false) }, 'إلغاء التعليم')));
+          first >= 0 && p.read ? h('button', { type: 'button', class: 'btn', onclick: () => jump(first) }, 'تابع من حيث توقفت') : null,
+          first >= 0 ? h('button', { type: 'button', class: 'btn ghost', onclick: () => setAll(true) }, 'أنهيت قراءة الجميع')
+            : h('button', { type: 'button', class: 'btn ghost', onclick: () => setAll(false) }, 'إلغاء تحديد المقروء')));
     }
     const btn = si => h('button', { type: 'button', class: 'read-btn', 'data-si': si, onclick: () => {
       P.r = P.r || {};
@@ -665,14 +713,14 @@
     const rc = readControls(box, l);
     box.append(rc.bar);
     if (l.objectives && l.objectives.length) {
-      box.append(h('div', { class: 'card objectives' }, h('strong', null, `🎯 تهدف هذه ${unitLabel(l)} إلى:`),
+      box.append(h('div', { class: 'card objectives' }, h('strong', null, `أهداف ${unitLabel(l)}`),
         h('ul', null, l.objectives.map(o => h('li', null, o)))));
     }
     (l.summary || []).forEach((s, si) => {
       const sec = h('section', { id: 'sec-' + si, class: `section k${si % 5}` + (s.external ? ' external' : '') },
         h('h2', null, h('span', { class: 'n' }, si + 1), s.heading, src(s.pages, l.tutor)),
-        s.external ? h('div', { class: 'meta' }, 'إضافة من خارج المقرر') : null,
-        s.focus ? h('div', { class: 'focus-tag' }, h('strong', null, '⭐ مهم، ركّز عليه'), s.focus === true ? null : ' · ' + s.focus) : null);
+        s.external ? h('div', { class: 'meta' }, 'إثراء من خارج المقرر') : null,
+        s.focus ? h('div', { class: 'focus-tag' }, h('strong', null, 'نقطة تستحق التركيز'), s.focus === true ? null : ' · ' + s.focus) : null);
       if (s.points) {
         const list = h(s.ordered ? 'ol' : 'ul', null, s.points.map(p => li(p, !s.ordered)));
         sec.append(list);
@@ -865,7 +913,7 @@
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
     function doUndo() {
-      const u = undo.pop(); if (!u) return hint('لا يوجد ما يُتراجع عنه');
+      const u = undo.pop(); if (!u) return hint('لا توجد تعديلات للتراجع عنها.');
       const list = mine.s[u.si] = mine.s[u.si] || [];
       if (u.add) { const i = list.lastIndexOf(u.add); if (i >= 0) list.splice(i, 1); }
       else list.splice(Math.min(u.at, list.length), 0, u.del);
@@ -881,39 +929,39 @@
     const dots = [['ink', 'أسود'], ['red', 'أحمر'], ['blue', 'أزرق']].map(([k, n]) =>
       h('button', { type: 'button', class: 'ink-dot', 'data-c': k, title: 'قلم ' + n, 'aria-label': 'قلم ' + n, onclick: () => { color = k; tool = 'pen'; sync(); } }));
     let armed = false;
-    const clearBtn = tb('clear', 'مسح كل التعليمات في هذه الصفحة', '🗑️', () => {
+    const clearBtn = tb('clear', 'مسح جميع الملاحظات والتظليل', '🗑️', () => {
       if (!armed) {
         armed = true; clearBtn.classList.add('armed');
-        hint('اضغط 🗑️ مرة ثانية لمسح كل الرسم والتظليل في هذه الصفحة');
+        hint('اضغط مرة أخرى لمسح جميع الملاحظات والتظليل في هذه الصفحة.');
         setTimeout(() => { armed = false; clearBtn.classList.remove('armed'); }, 4000);
         return;
       }
       armed = false; clearBtn.classList.remove('armed');
       mine.s = {}; mine.hl = {}; undo.length = 0;
       box.querySelectorAll('mark.hl').forEach(unwrap);
-      layers.forEach((L, si) => paint(si)); persist(); hint('تم المسح');
+      layers.forEach((L, si) => paint(si)); persist(); hint('تم المسح.');
     });
-    const bar = h('div', { class: 'ink-bar', hidden: true, role: 'toolbar', 'aria-label': 'أدوات التعليم' },
+    const bar = h('div', { class: 'ink-bar', hidden: true, role: 'toolbar', 'aria-label': 'أدوات الكتابة والتظليل' },
       tb('pen', 'قلم', '✏️', pick('pen')), dots,
       tb('marker', 'ماركر', '🖍️', pick('marker')),
       tb('eraser', 'ممحاة', '🧽', pick('eraser')),
-      tb('hand', 'تمرير الصفحة', '✋', pick('hand')),
+      tb('hand', 'تحريك الصفحة', '✋', pick('hand')),
       tb('undo', 'تراجع', '↩️', doUndo),
       clearBtn,
       h('button', { type: 'button', class: 'ink-done', onclick: () => setMode(false) }, 'تم'));
-    const fab = h('button', { type: 'button', class: 'ink-fab', title: 'ارسم وظلّل على الصفحة', onclick: () => setMode(true) }, '✏️ علّم');
+    const fab = h('button', { type: 'button', class: 'ink-fab', title: 'اكتب أو ظلّل على الصفحة', onclick: () => setMode(true) }, '✏️ اكتب وظلّل');
     // زر إلغاء كل التظليل (يظهر فقط إذا وُجد تظليل، ويحتاج ضغطتين)
     let hlArmed = false;
     const hlClear = h('button', { type: 'button', class: 'ink-fab hl-clear', hidden: true, onclick: () => {
       if (!hlArmed) {
-        hlArmed = true; hlClear.textContent = 'اضغط مرة ثانية للتأكيد';
-        setTimeout(() => { hlArmed = false; hlClear.textContent = '🖍️ إلغاء كل التظليل'; }, 4000);
+        hlArmed = true; hlClear.textContent = 'اضغط مرة أخرى للتأكيد';
+        setTimeout(() => { hlArmed = false; hlClear.textContent = '🖍️ إزالة التظليل بالكامل'; }, 4000);
         return;
       }
-      hlArmed = false; hlClear.textContent = '🖍️ إلغاء كل التظليل';
+      hlArmed = false; hlClear.textContent = '🖍️ إزالة التظليل بالكامل';
       box.querySelectorAll('mark.hl').forEach(unwrap);
-      mine.hl = {}; persist(); hideHl(); syncHl(); hint('تم إلغاء كل التظليل');
-    } }, '🖍️ إلغاء كل التظليل');
+      mine.hl = {}; persist(); hideHl(); syncHl(); hint('أُزيل التظليل بالكامل.');
+    } }, '🖍️ إزالة التظليل بالكامل');
     const syncHl = () => { hlClear.hidden = mode || !box.querySelector('mark.hl'); };
     new MutationObserver(syncHl).observe(box, { childList: true, subtree: true });
     function sync() {
@@ -923,7 +971,7 @@
     }
     function setMode(on) {
       mode = on; bar.hidden = !on; fab.hidden = on; hideHl(); sync(); syncHl();
-      if (on) hint('ارسم بالقلم أو بإصبعك · ✋ لتحريك الصفحة · تم للخروج');
+      if (on) hint('اكتب بالقلم أو بإصبعك، واختر أداة التحريك للتنقل، ثم اضغط «تم» عند الانتهاء.');
     }
     box.append(tip, bar, fab, hlClear);
     syncHl();
@@ -1108,7 +1156,7 @@
     update();
 
     return h('div', { class: 'ppc' },
-      h('div', { class: 'ppc-head' }, '🧪 جرّب بنفسك: دالة الطلب والمرونة'),
+      h('div', { class: 'ppc-head' }, '🧪 استكشف دالة الطلب والمرونة'),
       eq,
       svg,
       h('label', { class: 'slider' }, h('span', null, 'العدد الثابت a: ', aOut), aIn),
@@ -1184,7 +1232,7 @@
       }
       [...tbody.children].forEach((tr, i) => tr.classList.toggle('row-on', rows[i].L === L));
       if (!L) {
-        steps.replaceChildren(h('span', null, 'بدون عمال لا يوجد إنتاج. حرّك المؤشر.'));
+        steps.replaceChildren(h('span', null, 'حرّك المؤشر لإضافة العمال وملاحظة التغير في الإنتاج.'));
         verdict.className = 'verdict'; verdict.textContent = '';
         return;
       }
@@ -1202,7 +1250,7 @@
     lIn.addEventListener('input', update);
     update();
     return h('div', { class: 'ppc' },
-      h('div', { class: 'ppc-head' }, '🧪 جرّب بنفسك: أضف عاملًا وشاهد الناتج' + (cfg.fixed ? ' (' + cfg.fixed + ')' : '')),
+      h('div', { class: 'ppc-head' }, '🧪 أضف عاملًا ولاحظ أثره في الإنتاج' + (cfg.fixed ? ' (' + cfg.fixed + ')' : '')),
       svg,
       h('label', { class: 'slider' }, h('span', null, 'عدد العمال L: ', lOut), lIn),
       steps, verdict,
@@ -1237,13 +1285,13 @@
       });
       const all = cells.length;
       result.className = 'verdict ' + (ok === all ? 'on' : ok ? 'in' : 'out');
-      result.textContent = ok === all ? `ممتاز! كل الإجابات صحيحة (${ok} من ${all}) 🎉`
-        : `صحيح ${ok} من ${all}` + (empty ? ` · ${empty} خانة فارغة` : '') + '. الخانات الحمراء تحتاج مراجعة.';
+      result.textContent = ok === all ? 'أحسنت، جميع إجاباتك صحيحة.'
+        : `صحيح ${ok} من ${all}` + (empty ? ` · ${empty} خانة فارغة` : '') + '. راجع القيم الموضحة باللون الأحمر.';
       markStudy();
     }
     function reveal() {
       cells.forEach(c => { c.inp.value = c.a; c.inp.classList.remove('bad'); c.inp.classList.add('ok'); });
-      result.className = 'verdict in'; result.textContent = 'هذه الإجابات النموذجية. امسحها وجرّب مرة ثانية.';
+      result.className = 'verdict in'; result.textContent = 'هذه الإجابات النموذجية. يمكنك مسحها والمحاولة مجددًا.';
     }
     function reset() { cells.forEach(c => { c.inp.value = ''; c.inp.classList.remove('ok', 'bad'); }); result.className = 'verdict'; result.textContent = ''; }
     return h('div', { class: 'ppc fill-table' },
@@ -1253,7 +1301,7 @@
         h('thead', null, h('tr', null, cfg.head.map(t => h('th', null, t)))), tbody)),
       h('div', { class: 'ft-actions' },
         h('button', { type: 'button', class: 'btn', onclick: check }, 'تحقق'),
-        h('button', { type: 'button', class: 'btn ghost', onclick: reveal }, 'أظهر الإجابات'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: reveal }, 'عرض الإجابات'),
         h('button', { type: 'button', class: 'btn ghost', onclick: reset }, 'امسح')),
       result);
   }
@@ -1311,15 +1359,15 @@
     drawTabs(); update();
     const field = (lab, inp) => h('label', { class: 'num-field' }, lab, inp);
     return h('div', { class: 'ppc' },
-      h('div', { class: 'ppc-head' }, '🧮 حاسبة المرونة (بطريقة المحاضرة)'),
+      h('div', { class: 'ppc-head' }, '🧮 حاسبة المرونة وفق طريقة المحاضرة'),
       tabs,
       h('div', { class: 'num-grid' }, field(qL0, q0), field(qL1, q1), field(xL0, x0), field(xL1, x1)),
       steps, verdict,
-      h('div', { class: 'meta' }, 'جرّب أرقام أمثلة المحاضرة وتحقق من النتائج.'));
+      h('div', { class: 'meta' }, 'أدخل قيم أمثلة المحاضرة وقارن النتائج.'));
   }
 
   function discuss(box, l) {
-    box.append(h('p', { class: 'sub' }, 'أسئلة طرحها المحاضر للنقاش. فكّر في إجابتك، ثم ارجع إلى المحتوى.'));
+    box.append(h('p', { class: 'sub' }, 'أسئلة طرحها المحاضر للنقاش. خذ وقتك في التفكير قبل العودة إلى المحتوى.'));
     (l.discussion || []).forEach(d => box.append(h('div', { class: 'card' }, d.q, src(d.pages))));
   }
 
@@ -1345,7 +1393,7 @@
     const w = DATA.site && DATA.site.whatsapp;
     if (!w) return null;
     const c = findCourse(l.course);
-    const msg = ['ملاحظة على EMBA Hub', `المقرر: ${c ? c.name : l.course}`, `${unitLabel(l)} ${l.number}`,
+    const msg = ['ملاحظة على محتوى EMBA Hub', `المقرر: ${c ? c.name : l.course}`, `${unitLabel(l)} ${l.number}`,
       `${what}${pages && pages.length ? ' · شريحة ' + pageText(pages) : ''}`, `"${String(text).slice(0, 110)}"`, 'ملاحظتي:'].join('\n');
     return h('a', { class: 'report', href: 'https://wa.me/' + String(w).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'أبلغ عن خطأ');
   }
@@ -1380,11 +1428,11 @@
       // تأكيد داخل الصفحة بدل confirm (لا يعمل داخل الرابط المنشور)
       if (answers.size < items.length && !warned) {
         warned = true;
-        counter.textContent = `بقي ${count(items.length - answers.size, 'سؤال')} بلا إجابة وستُحسب خطأ. اضغط "إنهاء" مرة أخرى للتأكيد.`;
+        counter.textContent = `تبقى لديك ${count(items.length - answers.size, 'سؤال')} دون إجابة، وستُحتسب ضمن الإجابات الخاطئة. اضغط «إنهاء» مرة أخرى للتأكيد.`;
         return;
       }
       grade(false);
-    } }, 'إنهاء وعرض النتيجة');
+    } }, 'إنهاء الاختبار وعرض النتيجة');
 
     let bar = null;
     if (opts.seconds) {
@@ -1431,26 +1479,26 @@
       const pct = Math.round(right / items.length * 100);
       if (opts.onDone) opts.onDone(pct, items.length, timedOut);
       save(); markStudy();
-      const cheer = pct >= 90 ? 'أداء استثنائي! أنت جاهز 🏆' : pct >= 75 ? 'ممتاز! استمر على هذا المستوى 🔥'
-        : pct >= 50 ? 'جيد، وتقدر تكون أفضل 💪' : 'بداية الطريق… راجع المحتوى وارجع أقوى 🌱';
+      const cheer = pct >= 90 ? 'أداء متميز، أحسنت.' : pct >= 75 ? 'نتيجة رائعة، واصل تقدمك.'
+        : pct >= 50 ? 'أداء جيد، ومراجعة بسيطة ستصنع فرقًا.' : 'خذ وقتك في مراجعة ما فاتك، ثم جرّب مرة أخرى.';
       const ring = h('div', { class: 'ring', style: '--p:0' }), num = h('div', { class: 'score' }, '0');
       ring.append(h('div', null, num));
       // أين أخطأت؟ للاختبارات التي تشمل أكثر من محاضرة، مرتبة من الأضعف
       if (list.length > 1) {
         const weak = [...byLec.values()].filter(r => r.right < r.total).sort((a, b) => a.right / a.total - b.right / b.total);
-        box.prepend(weak.length ? h('div', { class: 'card weak' }, h('strong', null, 'أين أخطأت؟ من الأضعف'),
+        box.prepend(weak.length ? h('div', { class: 'card weak' }, h('strong', null, 'ما يستحق مزيدًا من المراجعة'),
           weak.map(r => h('div', { class: 'weak-row' },
             h('div', { class: 'weak-head' }, h('span', null, `${unitLabel(r.l)} ${r.l.number}: ${r.l.title}`), h('b', null, `${r.right} من ${r.total}`)),
             h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(r.right / r.total * 100)}%` })),
             h('div', { class: 'row' },
-              h('button', { class: 'btn ghost', onclick: () => quizRun(box, shuffle((r.l.questions || []).map(q => ({ l: r.l, q }))), [r.l], `${unitLabel(r.l)} ${r.l.number}`) }, 'اختبرني فيها'),
-              h('a', { class: 'btn ghost', href: `#l-${r.l.id}-summary` }, 'راجع محتواها')))))
-          : h('div', { class: 'card' }, 'لا توجد محاضرة ضعيفة في هذا الاختبار. أحسنت.'));
+              h('button', { class: 'btn ghost', onclick: () => quizRun(box, shuffle((r.l.questions || []).map(q => ({ l: r.l, q }))), [r.l], `${unitLabel(r.l)} ${r.l.number}`) }, 'أعد الاختبار'),
+              h('a', { class: 'btn ghost', href: `#l-${r.l.id}-summary` }, 'راجع المحتوى')))))
+          : h('div', { class: 'card' }, 'أحسنت، أداؤك متوازن في جميع الموضوعات.'));
       }
       box.prepend(h('div', { class: 'card result' },
         ring,
-        h('div', { class: 'cheer' }, timedOut ? 'انتهى الوقت. ' + cheer : cheer),
-        h('div', { class: 'meta' }, `${right} من ${items.length} · الأسئلة الخاطئة محفوظة لتراجعها لاحقًا إن أردت.`),
+        h('div', { class: 'cheer' }, timedOut ? 'انتهى وقت الاختبار. ' + cheer : cheer),
+        h('div', { class: 'meta' }, `${right} من ${items.length} · حفظنا الأسئلة التي أخطأت فيها لتعود إليها متى شئت.`),
         h('div', { class: 'row', style: 'margin-top:10px;justify-content:center' },
           opts.again ? h('button', { class: 'btn gold', onclick: opts.again }, 'اختبار جديد')
             : h('button', { class: 'btn gold', onclick: () => quizSetup(box, list, label) }, 'اختبار جديد'))));
@@ -1491,9 +1539,9 @@
     const chips = h('div', { class: 'row' });
     const note = h('p', { class: 'meta' });
     function paint() {
-      chips.replaceChildren(...sizes.map(s => h('button', { type: 'button', class: s === n ? 'btn' : 'btn ghost', onclick: () => { n = s; paint(); } }, s === total ? `كل الأسئلة (${s})` : `${s} سؤالًا`)),
-        h('button', { type: 'button', class: timed ? 'btn gold' : 'btn ghost', onclick: () => { timed = !timed; paint(); } }, timed ? 'بمؤقت' : 'بدون مؤقت'));
-      note.textContent = timed ? `المدة ${Math.ceil(n * EXAM_SEC_PER_Q / 60)} دقيقة، بمعدل دقيقة للسؤال. عند انتهائها تُسلَّم إجاباتك تلقائيًا.` : 'تدرب براحتك بلا مؤقت.';
+      chips.replaceChildren(...sizes.map(s => h('button', { type: 'button', class: s === n ? 'btn' : 'btn ghost', onclick: () => { n = s; paint(); } }, s === total ? `جميع الأسئلة (${s})` : `${s} سؤالًا`)),
+        h('button', { type: 'button', class: timed ? 'btn gold' : 'btn ghost', onclick: () => { timed = !timed; paint(); } }, timed ? 'بمؤقت' : 'دون مؤقت'));
+      note.textContent = timed ? `المدة ${Math.ceil(n * EXAM_SEC_PER_Q / 60)} دقيقة، بمعدل دقيقة للسؤال. عند انتهائها تُسلَّم إجاباتك تلقائيًا.` : 'تدرّب على مهل، دون التقيد بوقت.';
     }
     function start() {
       const run = () => quizRun(box, sampleExam(c, n), c.lectures, 'اختبار شامل', {
@@ -1506,13 +1554,13 @@
     render(
       h('a', { href: '#c-' + code, class: 'back' }, '→ ' + c.name),
       h('h1', null, 'اختبار شامل'),
-      h('p', { class: 'sub' }, `أسئلة من كل ${c.unit_label === 'المحاضرة' ? 'محاضرات' : c.unit_label === 'الفصل' ? 'فصول' : 'وحدات'} ${c.name}، موزعة بينها، والإجابات تظهر بعد الإنهاء.`),
+      h('p', { class: 'sub' }, 'أسئلة متنوعة من جميع موضوعات المقرر، مع إمكانية تحديد الوقت وتقرير يوضح أداءك وما يحتاج إلى مراجعة.'),
       box.appendChild(h('div', { class: 'card' },
-        h('p', null, 'كم سؤالًا؟'), chips, note,
+        h('p', null, 'عدد الأسئلة'), chips, note,
         h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: start }, 'ابدأ الاختبار')))) && box,
-      hist.length ? h('div', { class: 'card' }, h('strong', null, 'آخر نتائجك'),
+      hist.length ? h('div', { class: 'card' }, h('strong', null, 'نتائجك الأخيرة'),
         h('p', { class: 'meta' }, hist.map(x => `${x.pct}%`).join(' · '), ' (من الأقدم إلى الأحدث)')) : null,
-      weak.length ? h('div', { class: 'card' }, h('strong', null, 'أضعف محاضراتك حسب إجاباتك السابقة'),
+      weak.length ? h('div', { class: 'card' }, h('strong', null, 'موضوعات تستحق المراجعة بناءً على نتائجك السابقة'),
         weak.map(x => h('a', { class: 'weak-link', href: `#l-${x.l.id}-quiz` }, `${unitLabel(x.l)} ${x.l.number}: ${x.l.title}`, h('b', null, ` ${x.pct}%`)))) : null,
     );
   }
@@ -1522,11 +1570,11 @@
     const all = allCards(list), due = dueCards(list);
     const fresh = all.filter(x => !P.c[cKey(x.l, x.i)]);
     box.replaceChildren(h('div', { class: 'card' },
-      h('p', null, 'اقرأ الوجه الأول، وتذكّر الإجابة، ثم اضغط على البطاقة لقلبها.'),
+      h('p', null, 'حاول تذكّر الإجابة قبل أن تقلب البطاقة.'),
       h('div', { class: 'row' },
-        due.length ? h('button', { class: 'btn', onclick: () => cardsRun(box, shuffle(due), list) }, `المستحقة للمراجعة (${due.length})`) : null,
-        fresh.length ? h('button', { class: due.length ? 'btn ghost' : 'btn', onclick: () => cardsRun(box, shuffle(fresh), list) }, `الجديدة (${fresh.length})`) : null,
-        h('button', { class: 'btn ghost', onclick: () => cardsRun(box, shuffle(all), list) }, `كل البطاقات (${all.length})`),
+        due.length ? h('button', { class: 'btn', onclick: () => cardsRun(box, shuffle(due), list) }, `للمراجعة اليوم (${due.length})`) : null,
+        fresh.length ? h('button', { class: due.length ? 'btn ghost' : 'btn', onclick: () => cardsRun(box, shuffle(fresh), list) }, `بطاقات جديدة (${fresh.length})`) : null,
+        h('button', { class: 'btn ghost', onclick: () => cardsRun(box, shuffle(all), list) }, `جميع البطاقات (${all.length})`),
       )));
   }
 
@@ -1540,9 +1588,9 @@
       if (!queue.length) {
         const good = remembered / total >= .8;
         box.replaceChildren(h('div', { class: 'card result' },
-          h('div', { class: 'cheer' }, good ? 'ذاكرة من ذهب! ✨' : 'أحسنت، أنهيت الجولة 👏'),
+          h('div', { class: 'cheer' }, good ? 'أحسنت، تذكّرت جميع البطاقات.' : 'أحسنت، اكتملت جولتك.'),
           h('div', { class: 'score' }, `${remembered} / ${total}`),
-          h('p', { class: 'meta' }, 'تذكرتها من المحاولة الأولى. البطاقات التي نسيتها ستعود لك في موعدها.'),
+          h('p', { class: 'meta' }, 'تذكرتها من المحاولة الأولى. ستظهر لك البطاقات التي لم تتذكّرها مجددًا في موعد مراجعتها.'),
           h('button', { class: 'btn gold', onclick: () => cardsSetup(box, list) }, 'جولة أخرى')));
         if (good) setTimeout(confetti, 300);
         return;
@@ -1550,7 +1598,7 @@
       const it = queue.shift();
       let flipped = false;
       const face = h('div', { class: 'card flash', role: 'button', tabindex: '0' },
-        h('div', { class: 'side' }, 'اضغط لقلب البطاقة'), h('div', null, it.c.front));
+        h('div', { class: 'side' }, 'اضغط لعرض الإجابة'), h('div', null, it.c.front));
       const actions = h('div', { class: 'row' });
       const flip = () => {
         if (flipped) return;
@@ -1561,7 +1609,7 @@
           face.classList.remove('turn');
           actions.append(
             h('button', { class: 'btn ghost', onclick: () => rate(it, false) }, 'لم أتذكرها'),
-            h('button', { class: 'btn', onclick: () => rate(it, true) }, 'تذكرتها ✓'));
+            h('button', { class: 'btn', onclick: () => rate(it, true) }, 'تذكرتها'));
         };
         if (calm) return show();
         face.classList.add('turn');
@@ -1597,11 +1645,11 @@
     const qBox = h('div'), cBox = h('div');
     render(
       h('h1', null, 'المراجعة'),
-      h('p', { class: 'sub' }, 'اقتراحات اختيارية بناءً على إجاباتك السابقة. ذاكر ما تشاء.'),
+      h('p', { class: 'sub' }, 'جمعنا لك ما يستحق المراجعة بناءً على إجاباتك السابقة. اختر ما يناسبك.'),
       h('h2', null, 'أسئلة أخطأت فيها'),
-      wrong.length ? qBox : h('p', { class: 'sub' }, 'لا توجد أسئلة خاطئة محفوظة.'),
+      wrong.length ? qBox : h('p', { class: 'sub' }, 'لا توجد أسئلة محفوظة للمراجعة حاليًا.'),
       h('h2', null, 'بطاقات حان موعد مراجعتها'),
-      due.length ? cBox : h('p', { class: 'sub' }, 'لا توجد بطاقات مستحقة الآن.'),
+      due.length ? cBox : h('p', { class: 'sub' }, 'لا توجد بطاقات تحتاج إلى مراجعة الآن.'),
     );
     if (wrong.length) {
       qBox.append(h('div', { class: 'card' }, h('p', null, `${count(wrong.length, 'سؤال')} من محاضرات ووحدات مختلفة.`),
@@ -1615,26 +1663,26 @@
 
   // ---------- دليل الاستخدام المختصر (حدّثه إذا تغيرت ميزات الموقع) ----------
   const HELP = [
-    ['📚', 'اختر المقرر', 'افتح المقرر ثم المحاضرة. وفي صفحة المقرر "مراجعة سريعة" تجمع التعريفات والقوانين.'],
-    ['📅', 'خطة القراءة', 'من الرئيسية: ما تقرؤه اليوم موزعًا على أيام ما قبل كل اختبار، وآخر يوم للمراجعة السريعة. علّم كل قسم تنهيه «مقروء»، فتتحدث الخطة وتُكمل من حيث توقفت.'],
-    ['📖', 'القراءة فقط', 'زر «القراءة فقط» يخفي الاختبارات والبطاقات إن كانت تشتتك، ويبقى المحتوى والخطة. وتعيدها بضغطة.'],
-    ['📘', 'المقرر', 'محتوى المحاضرة من شرائح المحاضر، ورقم الشريحة بجانب كل فكرة لتتحقق منها.'],
-    ['✍️', 'ملخصات إضافية', 'متوفرة للاقتصاد الإداري والأساليب الكمية فقط، في قسم منفصل داخل صفحة المقرر. المرجع الأساسي يبقى شرائح المحاضر.'],
-    ['📝', 'اختبار', 'اختر 10 أسئلة أو كل الأسئلة. تظهر الإجابات وشرحها بعد الإنهاء. وفي صفحة المقرر «اختبار شامل» بمؤقت من كل الفصول، ثم تقرير بأضعف محاضراتك.'],
-    ['🃏', 'البطاقات', 'اضغط البطاقة لتقلبها، ثم اختر "تذكرتها" أو "لم أتذكرها".'],
-    ['🔁', 'المراجعة', 'من أعلى الصفحة: الأسئلة التي أخطأت فيها، والبطاقات التي حان موعد مراجعتها.'],
-    ['🖍️', 'ظلّل واكتب', 'حدّد أي نص في المحتوى ثم اضغط "ظلّل". وزر "علّم" يفتح القلم والماركر والممحاة، واضغط "تم" للخروج.'],
-    ['🔎', 'البحث', 'زر العدسة أعلى الصفحة يبحث في كل المقررات.'],
-    ['🎨', 'التصميم وحجم الخط', 'غيّر الألوان وحجم الخط من الزر أعلى الصفحة: أساسي، عسير، طويق، ليلي، خزامى، ورد.'],
-    ['🔒', 'تقدمك', 'بدون تسجيل. يُحفظ تقدمك وتظليلك في متصفح جهازك فقط، ولا ينتقل لجهاز آخر.'],
-    ['💬', 'ملاحظاتك', 'وجدت خطأ؟ اضغط «أبلغ عن خطأ» تحت السؤال أو البطاقة، فتصلني رسالة جاهزة. ولأي ملاحظة أخرى استخدم «اضغط للتواصل» أسفل الصفحة.'],
+    ['اختر مقررك', 'ابدأ باختيار المقرر، ثم انتقل إلى المحاضرة التي ترغب في دراستها. وستجد في «المراجعة السريعة» جميع التعريفات والقوانين والمعادلات مجتمعة.'],
+    ['خطط لمذاكرتك', 'توزّع الخطة قراءاتك على الأيام المتبقية لكل اختبار، وتخصص اليوم الأخير للمراجعة. عند الانتهاء من قراءة أي قسم، اضغط «أنهيت القراءة» لتتحدث خطتك تلقائيًا.'],
+    ['اقرأ بهدوء', 'فعّل «وضع القراءة» لإخفاء الاختبارات والبطاقات مؤقتًا والتركيز على المحتوى. ويمكنك إعادتها في أي وقت.'],
+    ['ارجع إلى المصدر', 'أُعدّ محتوى المحاضرات بالاستناد إلى شرائح المحاضرين، وستجد رقم الشريحة بجانب كل فكرة لتسهيل الرجوع إليها.'],
+    ['استفد من الملخصات', 'تتوفر ملخصات إضافية لمقرري الاقتصاد الإداري والأساليب الكمية في قسم مستقل داخل كل مقرر، وتبقى شرائح المحاضر المرجع الأساسي.'],
+    ['اختبر فهمك', 'اختر عشرة أسئلة أو جميع الأسئلة، واطّلع على الإجابات وشرحها بعد الانتهاء. ويمكنك أيضًا خوض اختبار شامل للمقرر والحصول على تقرير يوضح أداءك.'],
+    ['راجع بالبطاقات', 'حاول تذكّر الإجابة قبل قلب البطاقة، ثم اختر «تذكرتها» أو «لم أتذكرها» لتحديد موعد مراجعتها القادمة.'],
+    ['عد إلى ما يحتاج مراجعة', 'ستجد في قسم المراجعة الأسئلة التي أخطأت فيها والبطاقات التي حان موعد مراجعتها.'],
+    ['اكتب وظلّل', 'حدّد أي نص لتظليله، أو استخدم أدوات الكتابة والتظليل لإضافة ملاحظاتك على الصفحة. واضغط «تم» عند الانتهاء.'],
+    ['ابحث في جميع المقررات', 'استخدم أيقونة البحث أعلى الصفحة للوصول إلى ما تبحث عنه في جميع المقررات.'],
+    ['اختر ما يناسبك', 'يمكنك تغيير حجم الخط واختيار المظهر الذي يناسبك من بين التصاميم المتاحة.'],
+    ['احتفظ بتقدمك', 'لا تحتاج إلى تسجيل الدخول. يُحفظ تقدمك وملاحظاتك وتظليلك في متصفح هذا الجهاز فقط، ولا تنتقل تلقائيًا إلى الأجهزة الأخرى.'],
+    ['شاركنا ملاحظاتك', 'إذا لاحظت خطأ في سؤال أو بطاقة، اضغط «أبلغ عن خطأ» لتجهيز رسالة بالملاحظة. ولأي اقتراح آخر، يمكنك التواصل من أسفل الصفحة.'],
   ];
   function viewHelp() {
     render(
-      h('a', { href: '#home', class: 'back' }, '→ كل المقررات'),
-      h('h1', null, 'كيف أستخدم المنصة؟'),
-      HELP.map(([ico, title, text]) => h('div', { class: 'card help-step' },
-        h('span', { class: 'help-ico', 'aria-hidden': 'true' }, ico),
+      h('a', { href: '#home', class: 'back' }, '→ جميع المقررات'),
+      h('h1', null, 'تعرّف على المنصة'),
+      HELP.map(([title, text], i) => h('div', { class: 'card help-step' },
+        h('span', { class: 'help-ico', 'aria-hidden': 'true' }, String(i + 1)),
         h('div', null, h('strong', null, title), h('p', null, text)))),
     );
   }
@@ -1701,7 +1749,7 @@
     const q = sInput.value.trim();
     if (q.length < 2) return sOut.replaceChildren();
     const res = searchFor(q);
-    if (!res.length) return sOut.replaceChildren(h('div', { class: 'sr-empty' }, 'لا توجد نتائج. جرّب كلمة أخرى.'));
+    if (!res.length) return sOut.replaceChildren(h('div', { class: 'sr-empty' }, 'لم نجد ما تبحث عنه. جرّب كلمة أخرى.'));
     sOut.replaceChildren(...res.map(({ e, first }) => {
       const c = findCourse(e.l.course);
       return h('a', { class: 'sr', href: `#l-${e.l.id}-summary`, onclick: ev => {
@@ -1772,16 +1820,18 @@
   // ---------- التواصل (من content/site.json) ----------
   const site = DATA.site || {};
   const contact = document.getElementById('contact');
+  const footQuote = document.getElementById('foot-quote');
+  if (footQuote) footQuote.textContent = pickPhrase('foot', FOOT_QUOTES);
   // إذا أُضيف رقم واتساب: سطر تواصل، ويصبح توقيع "ريان" رابطًا للمحادثة
   if (site.whatsapp) {
     const digits = String(site.whatsapp).replace(/\D/g, '');
     const wa = 'https://wa.me/' + digits;
     // الرقم لا يُكتب في الصفحة (قرار ريان)، يبقى داخل الرابط فقط
-    if (contact) contact.append(h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'contact-link' }, 'اضغط للتواصل'));
+    if (contact) contact.append(h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'contact-link' }, 'تواصل معي'));
     const sig = document.querySelector('.signature');
     if (sig) {
       const link = h('a', { href: wa, target: '_blank', rel: 'noopener', class: 'signature', 'aria-label': 'تواصل مع ريان' });
-      link.append(...sig.childNodes, h('div', { class: 'wa-hint' }, 'اضغط للتواصل'));
+      link.append(...sig.childNodes, h('div', { class: 'wa-hint' }, 'تواصل معي'));
       sig.replaceWith(link);
     }
   }
