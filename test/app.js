@@ -1345,7 +1345,7 @@
     const w = DATA.site && DATA.site.whatsapp;
     if (!w) return null;
     const c = findCourse(l.course);
-    const msg = ['ملاحظة على EMBA Academy', `المقرر: ${c ? c.name : l.course}`, `${unitLabel(l)} ${l.number}`,
+    const msg = ['ملاحظة على EMBA Hub', `المقرر: ${c ? c.name : l.course}`, `${unitLabel(l)} ${l.number}`,
       `${what}${pages && pages.length ? ' · شريحة ' + pageText(pages) : ''}`, `"${String(text).slice(0, 110)}"`, 'ملاحظتي:'].join('\n');
     return h('a', { class: 'report', href: 'https://wa.me/' + String(w).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'أبلغ عن خطأ');
   }
