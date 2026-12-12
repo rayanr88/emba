@@ -165,6 +165,14 @@
     'جميل أن نجد في يوم مزدحم وقتًا لأنفسنا ولما نطمح إليه.',
     'سنوات الدراسة تمضي، ويبقى ما أضافته إلينا.',
   ];
+  // عبارات تصميم «وطن»: تحلّ محل عبارات الرئيسية وأسفل الموقع ما دام التصميم مفعّلًا
+  const WATAN_QUOTES = [
+    'منيع بأبطاله، آمن بحماته، عصي على أعدائه.',
+    'وطننا بالعز والمجد مصيون.',
+    'يا مال العز يا فخرنا الميمون.',
+    'قواتنا المسلحة: عزيمة ثابتة، وولاء راسخ، وعهد بأن يبقى الوطن عزيزًا آمنًا.',
+    'حماة الثغور حصن الوطن ودرع أمانه.',
+  ];
   const FOOT_QUOTES = [
     'لطموحٍ يجمعنا.',
     'لعلّ في هذا الجهد ما ينفعنا جميعًا.',
@@ -442,7 +450,7 @@
       [mastered, 'بطاقات أتقنتها', ''],
       [st, 'أيام المواظبة', ''],
     ]).map(([v, label, unit]) => { const b = h('b', null, '0'); countUp(b, v, 900, x => x + unit); return h('div', { class: 'stat' }, b, h('span', null, label)); });
-    const quote = h('div', { class: 'quote' }, pickPhrase('home', QUOTES));
+    const quote = h('div', { class: 'quote' }, design === 'watan' ? pickPhrase('home-w', WATAN_QUOTES) : pickPhrase('home', QUOTES));
     const level = (DATA.site && DATA.site.level) || 'المستوى الأول';
     const cd = examCountdown();
     if (cd) cd.append(quote); else quote.classList.add('quote-solo');
@@ -1785,6 +1793,7 @@
     night: { name: 'ليلي', mode: 'dark', swatch: '#132440' },
     khuzama: { name: 'خزامى', mode: 'light', swatch: '#6b4ea0' },
     ward: { name: 'ورد', mode: 'light', swatch: '#d9648a' },
+    watan: { name: 'وطن', mode: 'light', swatch: '#0b6b3a' },
   };
   const root = document.documentElement;
   let design = null;
@@ -1810,8 +1819,16 @@
   themeBtn.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; });
   document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.hidden = true; });
 
+  function refreshPhrases() { // تبديل العبارات فورًا عند تغيير التصميم دون إعادة رسم الصفحة
+    const w = design === 'watan';
+    const q = document.querySelector('#app .quote');
+    if (q) q.textContent = pickPhrase(w ? 'home-w' : 'home', w ? WATAN_QUOTES : QUOTES);
+    const f = document.getElementById('foot-quote');
+    if (f) f.textContent = pickPhrase(w ? 'foot-w' : 'foot', w ? WATAN_QUOTES : FOOT_QUOTES);
+  }
   function applyDesign() {
     root.dataset.design = design;
+    refreshPhrases();
     root.dataset.theme = DESIGNS[design].mode;
     menu.querySelectorAll('button[data-d]').forEach(b => b.classList.toggle('on', b.dataset.d === design));
     if (inkCtx) inkCtx.redraw(); // لون القلم الأسود يتبع الوضع الليلي
