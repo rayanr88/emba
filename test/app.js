@@ -51,16 +51,39 @@
   function render(...nodes) {
     inkCtx = null; hideHl();
     app.replaceChildren(...nodes.flat(Infinity).filter(n => n != null && n !== false));
-    window.scrollTo(0, 0);
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0);
     reveal(app);
   }
 
   // ---------- الحركة ----------
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // سكرول ناعم بعجلة الماوس فقط (Lenis) — اللمس في الجوال يبقى طبيعيًا
+  let lenis = null;
+  if (!calm && window.Lenis) {
+    lenis = new Lenis({ lerp: 0.12, syncTouch: false,
+      prevent: n => !!(n.closest && n.closest('.search-panel, [data-lenis-prevent]')) });
+    if (window.gsap) { gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
+    else requestAnimationFrame(function raf(t) { lenis.raf(t); requestAnimationFrame(raf); });
+  }
   // ظهور تدريجي للأقسام عند النزول
   function reveal(scope) {
     const els = scope.querySelectorAll('.section, .card');
     if (calm || !('IntersectionObserver' in window)) return;
+    if (window.gsap) { // GSAP: دخول هادئ ومتتابع للبطاقات الظاهرة معًا
+      gsap.set(els, { opacity: 0, y: 16 });
+      let batch = [], t = 0;
+      const io = new IntersectionObserver(es => {
+        es.forEach(e => { if (e.isIntersecting) { batch.push(e.target); io.unobserve(e.target); } });
+        clearTimeout(t);
+        t = setTimeout(() => {
+          gsap.to(batch, { opacity: 1, y: 0, duration: .55, ease: 'power2.out', stagger: .06, clearProps: 'transform' });
+          batch = [];
+        }, 16);
+      }, { rootMargin: '0px 0px -40px 0px' });
+      els.forEach(el => io.observe(el));
+      setTimeout(() => gsap.to(els, { opacity: 1, y: 0, duration: .3, overwrite: 'auto' }), 1800); // احتياط
+      return;
+    }
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
     }), { rootMargin: '0px 0px -40px 0px' });
